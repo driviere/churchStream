@@ -145,7 +145,8 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
 /* ---------- omnibox ---------- */
 .omni { position: relative; flex: 1; max-width: 620px; }
 .omni .input { padding-left: 44px; min-height: 48px; border-radius: 99px; font-size: 15px; border-color: var(--line); box-shadow: var(--shadow); }
-.omni > svg { position: absolute; left: 17px; top: 15px; color: var(--faint); pointer-events: none; }
+.omni-field { display: block; position: relative; }
+.omni-field > svg { position: absolute; left: 17px; top: 15px; color: var(--faint); pointer-events: none; }
 .results { position: absolute; left: 0; right: 0; min-width: 520px; top: 56px; z-index: 30; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 20px 50px rgba(16, 24, 40, .22); max-height: min(70vh, 560px); overflow: auto; padding: 6px; }
 .results .group { padding: 8px 10px 4px; font-size: 12px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
 .result { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer; min-height: var(--tap); }
@@ -847,3 +848,182 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
 .update-error { margin-top: 6px; color: var(--live-ink); font-size: 13px; }
 .linkish { background: none; border: 0; padding: 0; margin-top: 4px; color: var(--accent-text); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 @media (max-width: 560px) { .banner.update { left: 12px; right: 12px; bottom: 12px; flex-direction: column; align-items: stretch; } .update-buttons { justify-content: flex-end; } }
+
+/* =========================================================================================
+   Phones and tablets: the control panel arranged for touch.
+   Tablets: the order of service as a column on the left, the slides (and, in landscape, the
+   screens & stream column) beside it, and one row of big controls along the bottom edge.
+   Phones: search at the top, one section at a time (Service / Slides / Stream) chosen from a
+   tab bar at the bottom, and Back / Next / Clear / Logo / Black (and Pause while a video
+   plays) always in reach of the thumb.
+   ========================================================================================= */
+.banners { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.banners:empty { display: none; }
+.now-strip, .phone-nav { display: none; }
+.slide-words { display: none; }
+
+/* Pause / Resume beside Next while a video or music file plays (every screen size). */
+.controls.has-media { grid-template-columns: 104px minmax(0, 1fr) 120px 92px 92px 92px; }
+.bottom:has(.controls.has-media) { grid-template-columns: minmax(0, 1fr) 680px; }
+.controls .pause { flex-direction: row; gap: 8px; border: 2px solid var(--text); }
+.controls .pause.paused { background: var(--warn); border-color: var(--warn); color: #fff; }
+.controls .pause.paused:hover { background: var(--warn); }
+.controls .pause svg { width: 20px; height: 20px; flex: none; }
+[data-theme="dark"] .controls .pause.paused { color: #1a1d23; }
+
+/* The order of service as a column (tablets and phones). */
+@media (max-width: 1180px) {
+  .plan-card { min-height: 0; overflow: hidden; }
+  .plan-head { flex-wrap: wrap; align-items: center; }
+  .plan { flex-direction: column; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 8px; }
+  .plan li, .plan li[data-i] { flex: none; max-width: none; min-height: 56px; justify-content: center; }
+  .plan li[data-i]:hover { transform: none; }
+  .plan li.over { box-shadow: 0 -4px 0 var(--accent); }
+  .plan .t { font-size: 15px; padding-right: 64px; }
+  .plan .x, .plan .ed { top: 50%; transform: translateY(-50%); width: 36px; height: 36px; }
+  .plan .ed { right: 40px; }
+  .plan .x svg, .plan .ed svg { width: 16px; height: 16px; }
+  .plan-add { width: 100%; min-height: 48px; }
+  .plan > li:last-child { width: 100%; }
+}
+
+/* ---------- tablets ---------- */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "ban ban" "plan tabs" "plan main" "dock dock"; column-gap: 12px; row-gap: 0; }
+  .main, .bottom { display: contents; }
+  .topbar { grid-area: top; margin-bottom: 12px; }
+  .banners { grid-area: ban; margin-bottom: 12px; }
+  .tabs { grid-area: tabs; margin-bottom: 10px; }
+  .main > .slides-card, .main > .aside { grid-area: main; }
+  .shell[data-tab="service"] .main > .slides-card { display: flex; }
+  .aside { max-width: none; margin: 0; }
+  .plan-card { grid-area: plan; }
+  .controls, .controls.has-media { grid-area: dock; margin-top: 12px; min-height: 84px;
+    grid-template-columns: 150px repeat(3, minmax(0, 1fr)) minmax(0, 2fr); grid-template-rows: 84px; grid-template-areas: "back clear logo black next"; }
+  .controls.has-media { grid-template-columns: 130px minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) minmax(0, 2fr); grid-template-areas: "back pause clear logo black next"; }
+  .controls .back { grid-area: back; } .controls .next { grid-area: next; } .controls .pause { grid-area: pause; }
+  .controls .clear { grid-area: clear; } .controls .logo { grid-area: logo; } .controls .black { grid-area: black; }
+  .topbar .spacer { display: none; }
+  .omni { max-width: none; }
+  .slides { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+/* Landscape tablets: the screens & stream column is always visible too (no tabs). */
+@media (min-width: 960px) and (max-width: 1180px) {
+  .shell { grid-template-columns: 250px minmax(0, 1fr) 300px; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top top" "ban ban ban" "plan main aside" "dock dock dock"; }
+  .tabs { display: none; }
+  .main > .slides-card, .main > .aside, .main > .slides-card.active, .main > .aside.active { display: flex; }
+  .main > .aside { grid-area: aside; }
+  .slides { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 720px) {
+  .shell { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "top" "ban" "now" "main" "dock" "nav"; gap: 0; padding: 0; height: 100%; height: 100dvh; }
+  .main, .bottom { display: contents; }
+
+  /* top bar: logo, search, live status (the rest is under More) */
+  .topbar { grid-area: top; margin: 0; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); flex-wrap: nowrap; gap: 8px; }
+  .topbar .status.sun, .topbar > .btn.icon, .topbar > a.btn.icon { display: none; }
+  .omni { position: static; order: 0; flex: 1 1 auto; min-width: 0; max-width: none; }
+  .omni .input { min-height: 44px; font-size: 16px; }
+  .omni-field > svg { left: 13px; top: 13px; }
+  .item-head { flex-wrap: wrap; }
+  .item-head .grow { flex: 1 0 100%; }
+  .omni .input { padding-left: 38px; }
+  .results { left: 8px; right: 8px; top: calc(100% + 4px); min-width: 0; max-height: calc(100dvh - 140px); }
+  .result { min-height: 52px; }
+  .result .acts { opacity: 1; }
+  .topbar .status { height: 34px; padding: 0 10px; font-size: 13px; flex: none; white-space: nowrap; margin-left: 0; }
+  .vol-chip { height: 36px; padding: 0 10px; flex: none; }
+  .tabs { display: none; }
+  .banners { grid-area: ban; padding: 8px 12px 0; }
+
+  /* what's on the screens now (Slides only) */
+  .shell[data-tab="slides"] .now-strip { display: flex; grid-area: now; align-items: center; gap: 12px; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .now-strip .screen, .now-strip .screen-thumb { width: 132px; flex: none; border-radius: 8px; box-shadow: 0 0 0 2px var(--live); }
+  .now-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .now-k { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--live-ink); }
+  .now-t { font-size: 15px; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .now-n { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* one section at a time */
+  .main > .slides-card, .main > .aside, .plan-card { display: none; }
+  .shell[data-tab="slides"] .main > .slides-card { display: flex; grid-area: main; }
+  .shell[data-tab="output"] .main > .aside { display: flex; grid-area: main; }
+  .shell[data-tab="service"] .plan-card { display: flex; grid-area: main; }
+  .slides-card, .plan-card { margin: 10px 12px; }
+  .aside { padding: 10px 12px; margin: 0; max-width: none; overscroll-behavior: contain; }
+  .plan-card { padding: 12px; }
+  .plan-head { margin-bottom: 4px; gap: 4px; }
+  .plan-head > b { font-size: 17px; }
+  .plan-head .btn.small { min-height: 36px; }
+  .plan li, .plan li[data-i] { flex: none; min-height: 60px; padding: 8px 12px; }
+  .plan li.live { padding: 7px 11px; }
+  .slides-scroll { overscroll-behavior: contain; }
+  .item-head { padding: 12px 14px 8px; }
+  .item-head h1 { font-size: 19px; white-space: normal; }
+  .verse-pick { padding: 0 14px 8px; }
+  .verse-pick .vchip { min-width: 44px; height: 44px; }
+
+  /* slides with words: the words themselves, one per row */
+  .slides { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 12px 14px; }
+  .slide-card.has-words { padding: 10px 12px; flex-direction: column-reverse; gap: 6px; }
+  .slide-card.has-words .slide-hit .screen { display: none; }
+  .slide-card.has-words .slide-hit { text-align: left; color: var(--text); font: inherit; }
+  .slide-words { display: block; font-size: 15px; line-height: 1.45; font-weight: 500; white-space: pre-line; }
+  .slide-words sup { font-size: .7em; color: var(--muted); margin-right: 2px; }
+  .slide-words .part-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .slide-card.has-words .meta { font-size: 13px; color: var(--muted); padding: 0; }
+  .slide-card.has-words .bg-btn { top: 6px; right: auto; left: auto; position: static; width: 36px; height: 36px; display: none; }
+  .slide-card:hover { transform: none; }
+  .media-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 14px; }
+  .media-bar > .btn, .media-bar > button { min-height: 48px; }
+  .media-bar .media-progress { grid-column: 1 / -1; }
+  .media-view { margin: 0 14px; flex: none; max-height: none; }
+  .media-bar .btn.ghost { border: 1px solid var(--line-2); background: var(--panel); }
+  .controls .pause { padding: 0 8px; }
+
+  /* the controls, always at the bottom */
+  .controls, .controls.has-media { grid-area: dock; min-height: 0; padding: 10px 12px 8px; background: var(--panel); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 16px rgba(16, 24, 40, .06); grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 44px 64px; gap: 8px 10px;
+    grid-template-areas: "clear clear logo logo black black" "back back next next next next"; }
+  .controls.has-media { grid-template-areas: "clear clear logo logo black black" "back pause pause next next next"; }
+  .controls .back { grid-area: back; } .controls .next { grid-area: next; } .controls .pause { grid-area: pause; }
+  .controls .clear { grid-area: clear; } .controls .logo { grid-area: logo; } .controls .black { grid-area: black; }
+  .controls > .btn.back { grid-area: back; }
+  .controls .clear, .controls .logo, .controls .black { border-radius: 99px; flex-direction: row; font-size: 15px; }
+  .controls .clear small, .controls .logo small, .controls .black small { display: none; }
+  .controls .next { font-size: 22px; }
+  .controls .pause { font-size: 17px; }
+  .controls.has-media .back { font-size: 0; }
+  .controls.has-media .back::before { content: '‹'; font-size: 28px; line-height: 1; }
+  .controls.has-media .back small { font-size: 11px; }
+
+  /* the tab bar */
+  .phone-nav { display: grid; grid-area: nav; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--panel); border-top: 1px solid var(--line);
+    padding: 2px 6px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .volunteer .phone-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phone-nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
+    border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .phone-nav button svg { width: 22px; height: 22px; }
+  .phone-nav button.on { color: var(--accent-text); font-weight: 800; }
+  .phone-nav .live-dot { position: absolute; top: 8px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+
+  .toasts { bottom: calc(190px + env(safe-area-inset-bottom)); }
+}
+
+/* the More sheet (phones) */
+.sheet-overlay { place-items: end center; padding: 0; }
+.sheet { width: min(560px, 100%); background: var(--panel); border-radius: 22px 22px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-pop); animation: pop .16s ease; }
+.sheet-sun { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.sheet-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--panel-2);
+  color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.sheet-row:hover { background: var(--panel-3); }
+.sheet-row svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.sheet-row .q { width: 20px; text-align: center; font-weight: 800; color: var(--muted); flex: none; }
+.sheet-row span { display: flex; flex-direction: column; }
+.sheet-row small { color: var(--muted); font-size: 13px; }
