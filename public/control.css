@@ -876,7 +876,8 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
   .plan-card { min-height: 0; overflow: hidden; }
   .plan-head { flex-wrap: wrap; align-items: center; }
   .plan { flex-direction: column; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 8px; }
-  .plan li, .plan li[data-i] { flex: none; max-width: none; min-height: 56px; justify-content: center; }
+  /* A column scrolls up and down: let a finger push it (the strip allowed only sideways swipes). */
+  .plan li, .plan li[data-i] { flex: none; max-width: none; min-height: 56px; justify-content: center; touch-action: pan-y; }
   .plan li[data-i]:hover { transform: none; }
   .plan li.over { box-shadow: 0 -4px 0 var(--accent); }
   .plan .t { font-size: 15px; padding-right: 64px; }
@@ -885,6 +886,26 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
   .plan .x svg, .plan .ed svg { width: 16px; height: 16px; }
   .plan-add { width: 100%; min-height: 48px; }
   .plan > li:last-child { width: 100%; }
+}
+
+/* Video and music controls on tablets and phones: big buttons in a grid, the bar across the full width. */
+@media (max-width: 1180px) {
+  .media-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 18px; }
+  .media-bar > .btn { min-height: 56px; padding: 0 10px; font-size: 16px; white-space: normal; line-height: 1.15; text-align: center; }
+  .media-bar > .btn svg { flex: none; }
+  .media-bar > .btn.primary:only-of-type { grid-column: span 2; }
+  .media-bar .btn.ghost { border: 1px solid var(--line-2); background: var(--panel); color: var(--text); }
+  .media-bar .media-progress { grid-column: 1 / -1; }
+  .media-progress .scrub { height: 44px; }
+  .media-progress .scrub::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -9px; }
+  .media-progress .scrub::-moz-range-thumb { width: 20px; height: 20px; }
+  .media-settings { gap: 10px 22px; padding: 4px 18px 12px; }
+  .media-settings .switch { min-height: 44px; }
+  .media-settings input[type=range] { width: 180px; height: 32px; }
+}
+
+@media (min-width: 960px) and (max-width: 1180px) {
+  .media-bar { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* ---------- tablets ---------- */
@@ -979,9 +1000,11 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
   .slide-card.has-words .meta { font-size: 13px; color: var(--muted); padding: 0; }
   .slide-card.has-words .bg-btn { top: 6px; right: auto; left: auto; position: static; width: 36px; height: 36px; display: none; }
   .slide-card:hover { transform: none; }
-  .media-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 14px; }
-  .media-bar > .btn, .media-bar > button { min-height: 48px; }
+  .media-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 14px; }
+  .media-bar > .btn, .media-bar > button { min-height: 52px; font-size: 15px; }
   .media-bar .media-progress { grid-column: 1 / -1; }
+  /* the controls first; the picture (also in the strip at the top) below them */
+  .media-bar { order: -1; padding-top: 4px; }
   .media-view { margin: 0 14px; flex: none; max-height: none; }
   .media-bar .btn.ghost { border: 1px solid var(--line-2); background: var(--panel); }
   .controls .pause { padding: 0 8px; }
