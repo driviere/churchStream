@@ -75,6 +75,8 @@ const icons = {
   yt: () => I(html`<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>`),
   download: () => I(html`<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>`),
   upload: () => I(html`<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>`),
+  list: () => I(html`<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>`),
+  menu: () => I(html`<path d="M4 7h16M4 12h16M4 17h16"/>`),
   film: () => I(html`<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/>`),
 };
 
@@ -318,11 +320,12 @@ function Omnibox({ onOpen, onShow, onAdd, onNewSong, locked }) {
   };
 
   const songs = rows.filter((r) => r.type === 'song');
+  const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches;
   return html`<div class="omni">
-    ${icons.search()}
-    <input ref=${input} class="input" placeholder="Type a hymn number, song or verse…" value=${q}
+    <span class="omni-field">${icons.search()}
+    <input ref=${input} class="input" placeholder=${narrow ? 'Hymn no., song or verse' : 'Type a hymn number, song or verse…'} value=${q}
       onInput=${(e) => { setQ(e.target.value); setOpen(true); }} onFocus=${() => setOpen(true)} onKeyDown=${onKey}
-      onBlur=${() => setTimeout(() => setOpen(false), 150)} aria-label="Search" />
+      onBlur=${() => setTimeout(() => setOpen(false), 150)} aria-label="Search" /></span>
     ${open && q.trim() && res && html`<div class="results" onMouseDown=${(e) => e.preventDefault()}>
       ${res.bible && html`<div class="group">Bible</div>`}
       ${rows.map((row, i) => row.type === 'bible' && html`
@@ -436,6 +439,9 @@ function Plan({ s, locked, selectedKey, onOpen, onEdit, onNewSong, onNewText, on
       const r = list.current.getBoundingClientRect();
       if (ev.clientX < r.left + 40) list.current.scrollLeft -= 12;
       else if (ev.clientX > r.right - 40) list.current.scrollLeft += 12;
+      // Phones and tablets show the order of service as a column.
+      if (ev.clientY < r.top + 40) list.current.scrollTop -= 12;
+      else if (ev.clientY > r.bottom - 40) list.current.scrollTop += 12;
     };
     const end = (ev) => {
       clearTimeout(hold);
@@ -493,16 +499,25 @@ function Plan({ s, locked, selectedKey, onOpen, onEdit, onNewSong, onNewText, on
 
 // ---------------------------------------------------------------------------------------
 // slide grid (centre card)
-const SlideCard = ({ slide, i, item, s, isLive, isNext, onClick, onBackground }) => html`
-  <div class=${'slide-card' + (isLive ? ' live' : '') + (isNext ? ' next' : '')}>
+// On phones a slide with words shows them as plain text (readable at arm's length) instead of a
+// tiny picture of the screen; pictures, videos and countdowns keep the picture.
+const slideWords = (slide, item) => (slide && !slide.image && item.kind !== 'media' && item.kind !== 'countdown' && slide.text
+  ? slideHtml(slide.text.includes('{') ? { ...slide, text: fillSabbath(slide.text, SAB) } : slide) : '');
+
+const SlideCard = ({ slide, i, item, s, isLive, isNext, onClick, onBackground }) => {
+  const words = slideWords(slide, item);
+  return html`
+  <div class=${'slide-card' + (isLive ? ' live' : '') + (isNext ? ' next' : '') + (words ? ' has-words' : '')}>
     <button class="slide-hit" onClick=${onClick} aria-label=${'Show slide ' + (i + 1)}>
       <${Screen} slide=${slide} kind=${item.kind} subtitle=${item.subtitle} theme=${s.config.theme} bg=${effectiveBg(slide, item, s.config.theme)}
         countdown=${item.kind === 'countdown' ? item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} />
+      ${words && html`<span class="slide-words" dangerouslySetInnerHTML=${{ __html: words }}></span>`}
     </button>
     ${onBackground && html`<button class="bg-btn" title="Background for this slide" aria-label=${'Background for slide ' + (i + 1)} onClick=${onBackground}>${icons.image()}</button>`}
     <div class="meta"><span class="lbl">${slide.label || (item.kind === 'bible' ? slide.ref : `Slide ${i + 1}`)}${slide.background ? html` <span class="own-bg" title="This slide has its own background">●</span>` : ''}</span>
       ${isLive ? html`<span class="tag live">ON SCREEN</span>` : isNext ? html`<span class="tag next">NEXT</span>` : html`<span class="tag num">${i + 1}</span>`}</div>
   </div>`;
+};
 
 function Slides({ s, item, onShowSlide, onAdd, onEdit, inPlan, active, onBackground, onVerses }) {
   const live = s.live;
@@ -1801,11 +1816,50 @@ function VolunteerToggle({ on, setOn }) {
     ${icons.lock()}<span>Volunteer mode</span><i></i></button>`;
 }
 
+// Phones: what the screens show right now, above the slides.
+function NowStrip({ s }) {
+  const live = s.live;
+  const cfg = s.config;
+  const slide = live && live.item.slides[live.index];
+  const next = live && live.item.slides[live.index + 1];
+  const media = s.media && s.media.now;
+  const note = s.black ? 'Screens are black' : s.logo ? 'Showing the church logo' : s.clear ? 'Words hidden, background stays'
+    : media ? (media.paused ? 'Paused' : 'Playing') : !live ? 'Nothing on the screens yet'
+    : next ? 'Next: ' + (next.label || (live.item.kind === 'bible' ? next.ref : `slide ${live.index + 2}`)) : 'Last slide of this item';
+  return html`<section class="now-strip" aria-label="On the screens now">
+    ${s.streamOnScreens && !s.black
+      ? html`<div class="screen-thumb feed"><img src="/stream.mjpeg" alt="The live stream on the screens" /></div>`
+      : html`<${Screen} slide=${slide} kind=${live && live.item.kind} subtitle=${live && live.item.subtitle} theme=${cfg.theme} bg=${effectiveBg(slide, live && live.item, cfg.theme)} churchName=${cfg.churchName}
+        black=${s.black} clear=${s.clear} logo=${s.logo} countdown=${live && live.item.kind === 'countdown' ? live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} />`}
+    <div class="now-info">
+      <div class="now-k">On the screens</div>
+      <div class="now-t">${live ? live.item.title : '—'}${live && live.item.slides.length > 1 ? html` <span class="muted">· ${live.index + 1} of ${live.item.slides.length}</span>` : ''}</div>
+      <div class="now-n">${note}</div>
+    </div>
+  </section>`;
+}
+
+// Phones: Settings, the manual and the other top-bar buttons, in a sheet from the bottom.
+function MoreSheet({ s, onClose, setVol }) {
+  const go = (fn) => () => { onClose(); fn(); };
+  return html`<div class="overlay sheet-overlay" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div class="sheet" role="dialog" aria-label="More">
+      ${s.sabbath && s.sabbath.label && html`<div class="sheet-sun">${icons.sun()}<span>${s.sabbath.label}</span></div>`}
+      <button class="sheet-row" onClick=${go(() => { setVol(true); toast('Volunteer mode on · press and hold the chip at the top to leave'); })}>${icons.lock()}<span><b>Volunteer mode</b><small>A simple screen for running the slides</small></span></button>
+      ${/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && html`<button class="sheet-row" onClick=${go(() => navigate('/settings#devices'))}>${icons.phone()}<span><b>Connect a phone or tablet</b></span></button>`}
+      <a class="sheet-row" href="/manual" target="_blank" rel="noopener" onClick=${onClose}><span class="q">?</span><span><b>User manual</b></span></a>
+      <button class="sheet-row" onClick=${go(() => navigate('/settings'))}>${icons.gear()}<span><b>Settings</b></span></button>
+      <button class="btn big" style="width:100%;margin-top:6px" onClick=${onClose}>Close</button>
+    </div>
+  </div>`;
+}
+
 function ControlView({ s }) {
   const [vol, setVol] = useLocalPref('cs-volunteer', false);
   const [selected, setSelected] = useState(null);
   const [dialog, setDialog] = useState(null);
-  const [tab, setTab] = useState('slides'); // only matters on tablets/phones
+  const [tab, setTab] = useState('slides'); // only matters on tablets/phones: slides | output | service
+  const [more, setMore] = useState(false);
   const st = s.stream;
 
   // Follow the live item when nothing else is selected.
@@ -1922,7 +1976,9 @@ function ControlView({ s }) {
   const planSong = item && item.kind === 'song' && s.plan.items.find((x) => x.uid === item.key);
 
   const live = s.live;
-  return html`<div class=${'shell' + (vol ? ' volunteer' : '')}>
+  const media = s.media && s.media.now; // a video or music file playing (or paused) on the screens
+  const ctlMedia = (action) => api('/api/media/control', { action }).catch(fail);
+  return html`<div class=${'shell' + (vol ? ' volunteer' : '')} data-tab=${tab}>
     <div class="topbar">
       <div class="brand"><img src="/logo.svg" alt="" /><span>${s.config.churchName || 'ChurchStream'}</span></div>
       <${Omnibox} locked=${vol} onOpen=${(it) => { setSelected(it); setTab('slides'); }} onShow=${(it) => { show(it); setTab('slides'); }} onAdd=${addToPlan} onNewSong=${(t) => setDialog({ type: 'song', song: { title: t } })} />
@@ -1934,15 +1990,18 @@ function ControlView({ s }) {
       <a class="btn icon round vol-hide" href="/manual" target="_blank" rel="noopener" title="User manual" aria-label="User manual">?</a>
       <button class="btn icon round vol-hide" title="Settings" aria-label="Settings" onClick=${() => navigate('/settings')}>${icons.gear()}</button>
     </div>
+    <div class="banners">
     ${st.problem && html`<div class=${'banner' + (st.state === 'retrying' || st.state === 'error' ? ' red' : '')}>${icons.alert()}<span class="grow">${st.problem}${st.message && st.state === 'retrying' ? ' ' + st.message : ''}</span>
       <button class="btn small" onClick=${() => navigate('/settings#advanced')}>Details</button>
       ${st.mode !== 'off' && html`<button class="btn small" onClick=${() => api('/api/stream/stop', {}).catch(fail)}>Stop</button>`}</div>`}
     ${st.silent && html`<div class="banner red">${icons.alert()}<span class="grow"><b>No sound for 10 seconds.</b> Check that the microphone or sound desk is on and connected.</span></div>`}
     ${s.task && (s.task.running || s.task.error) && html`<div class=${'banner' + (s.task.error ? ' red' : '')}><span class="grow">${s.task.error || s.task.label}</span></div>`}
+    </div>
     <nav class="tabs">
       <button class=${tab === 'slides' ? 'on' : ''} onClick=${() => setTab('slides')}>Slides</button>
       <button class=${tab === 'output' ? 'on' : ''} onClick=${() => setTab('output')}>Screens & stream${st.mode === 'live' ? ' ●' : ''}</button>
     </nav>
+    <${NowStrip} s=${s} />
     <div class="main">
       <${Slides} s=${s} item=${item} inPlan=${inPlan} active=${tab === 'slides'} onShowSlide=${showSlide} onAdd=${() => addToPlan({ ...item, songId: songIdOf(item) }).then((d) => { const uid = d && d.uids && d.uids[d.uids.length - 1]; if (uid) openPlan(uid); })} onEdit=${item && (item.kind !== 'song' || songIdOf(item)) ? () => editItem(item) : null} onBackground=${(i) => setDialog({ type: 'bg', item, slideIndex: i })}
         onVerses=${(verses) => setVerses(item.key, verses)} />
@@ -1954,14 +2013,23 @@ function ControlView({ s }) {
         onNewResponsive=${() => setDialog({ type: 'responsive' })}
         onNewSunset=${() => setDialog({ type: 'text', preset: { title: 'Sunset times', text: 'This Sabbath ends at sunset\n{sabbath-ends}\n\nNext Sabbath begins\n{next-sabbath-begins}' } })} onTemplates=${() => setDialog({ type: 'templates' })}
         onServices=${() => setDialog({ type: 'services' })} onNewService=${() => setDialog({ type: 'newservice' })} />
-      <div class="controls">
-        <button class="btn" onClick=${() => step(-1)} title="Previous (←)">‹ Back${live && html`<small>${live.index + 1} of ${live.item.slides.length}</small>`}</button>
+      <div class=${'controls' + (media ? ' has-media' : '')}>
+        <button class="btn back" onClick=${() => step(-1)} title="Previous (←)" aria-label="Back">‹ Back${live && html`<small>${live.index + 1} of ${live.item.slides.length}</small>`}</button>
         <button class="btn primary next" onClick=${() => step(1)} title="Next (→, Space or a clicker)">Next ${icons.right()}</button>
-        <button class=${'btn' + (s.clear ? ' on' : '')} onClick=${() => toggle('clear')} title="Hide the words, keep the background (C)">Clear<small>C</small></button>
-        <button class=${'btn' + (s.logo ? ' on' : '')} onClick=${toggleLogo} title="Show the church logo (L)">Logo<small>L</small></button>
+        ${media && html`<button class=${'btn pause' + (media.paused ? ' paused' : '')} onClick=${() => ctlMedia(media.paused ? 'resume' : 'pause')}
+          title=${media.paused ? 'Carry on playing' : 'Pause the video or music'} aria-pressed=${!!media.paused}>${media.paused ? html`${icons.play()} Resume` : html`${icons.pause()} Pause`}</button>`}
+        <button class=${'btn clear' + (s.clear ? ' on' : '')} onClick=${() => toggle('clear')} title="Hide the words, keep the background (C)">Clear<small>C</small></button>
+        <button class=${'btn logo' + (s.logo ? ' on' : '')} onClick=${toggleLogo} title="Show the church logo (L)">Logo<small>L</small></button>
         <button class=${'btn black' + (s.black ? ' on' : '')} onClick=${() => toggle('black')} title="Black screen (B)">${s.black ? 'Black ✓' : 'Black'}<small>B</small></button>
       </div>
     </div>
+    <nav class="phone-nav" aria-label="Sections">
+      <button class=${tab === 'service' ? 'on' : ''} aria-current=${tab === 'service' ? 'page' : null} onClick=${() => setTab('service')}>${icons.list()}<span>Service</span></button>
+      <button class=${tab === 'slides' ? 'on' : ''} aria-current=${tab === 'slides' ? 'page' : null} onClick=${() => setTab('slides')}>${icons.monitor()}<span>Slides</span></button>
+      <button class=${tab === 'output' ? 'on' : ''} aria-current=${tab === 'output' ? 'page' : null} onClick=${() => setTab('output')}>${icons.radio()}<span>${vol ? 'Screens' : 'Stream'}</span>${st.mode === 'live' && html`<i class="live-dot" aria-label="Live"></i>`}</button>
+      <button class="vol-hide" onClick=${() => setMore(true)}>${icons.menu()}<span>More</span></button>
+    </nav>
+    ${more && html`<${MoreSheet} s=${s} setVol=${setVol} onClose=${() => setMore(false)} />`}
     ${dialog && dialog.type === 'golive' && html`<${GoLiveDialog} s=${s} onClose=${() => setDialog(null)} />`}
     ${dialog && dialog.type === 'stop' && html`<${StopDialog} s=${s} onClose=${() => setDialog(null)} />`}
     ${dialog && dialog.type === 'bg' && html`<${BackgroundDialog} s=${s} item=${dialog.item} slideIndex=${dialog.slideIndex} onClose=${() => setDialog(null)} onSaved=${() => refreshItem(dialog.item.key)} />`}

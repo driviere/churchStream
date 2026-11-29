@@ -91,7 +91,9 @@ ChurchStream checks by itself whether there is a newer version (when it starts a
 | **Order of service** (bottom) | Your service, item by item. Tap an item to open it. |
 | **Next / Back / Clear / Logo / Black** (bottom right) | The big buttons you use all service long. |
 
-On a phone or tablet the control panel rearranges itself, with tabs for **Slides** and **Screens & stream**.
+On a phone or tablet the control panel rearranges itself for touch:
+- **Tablet:** the order of service runs down the left, the slides are in the middle, and the big buttons run along the bottom edge (**Back** on the left, **Next** on the right). Held sideways, the screens & stream column is shown too; held upright, use the **Slides** and **Screens & stream** tabs.
+- **Phone:** the search box stays at the top. Below it, a strip shows what is on the screens now. The tab bar at the bottom switches between **Service** (the order of service), **Slides** (the words of each slide, easy to read) and **Stream**. **More** holds volunteer mode, the manual and Settings. Clear, Logo, Black, Back and Next are always just above the tab bar.
 
 ---
 
@@ -350,7 +352,7 @@ Open **Settings → Phones & tablets**, or click the phone button in the top bar
 | Page | Address | For |
 |---|---|---|
 | **Phone remote** | `/remote` | Huge **Next** and **Back** buttons, Clear, Logo and Black, what's on screen and what's next, and the order of service: tap an item to show it. You can also swipe the picture left or right. A Bluetooth clicker paired with the phone works too. |
-| **Control panel** | `/control` | Everything, on a tablet. |
+| **Control panel** | `/control` | Everything, arranged for a tablet or phone (see [A tour of the control panel](#2-a-tour-of-the-control-panel)). |
 | **Stage screen** | `/stage` | Current and next slide and a clock, for musicians and the speaker. |
 | **Projector** | `/display` | Only if the projector is connected to a different computer. |
 
@@ -380,7 +382,7 @@ Click **Save / open** above the order of service.
 ### Videos and music files
 **+ Add → Video, music or YouTube → Add video or music…** and choose MP4, MOV or WebM videos (e.g. Mission Spotlight) or MP3/M4A music. The files stay on this computer.
 - A video fills the projector **and** the stream, with sound, while names and the ticker stay on top.
-- Use **Play**, **Pause** / **Resume**, **Stop** and **From the start**. While paused, the stream keeps the last picture and goes quiet. To go to another place, drag or tap the bar under the player, or use **‹ 10 s** and **10 s ›**. You can also drag the bar before pressing Play, to start part-way through. The projector and the stream jump there together.
+- Use **Play**, **Pause** / **Resume**, **Stop** and **From the start**. While a video or music file plays, a **Pause** / **Resume** button also appears beside **Next** in the big buttons, so you can pause it from any tab. While paused, the stream keeps the last picture and goes quiet. To go to another place, drag or tap the bar under the player, or use **‹ 10 s** and **10 s ›**. You can also drag the bar before pressing Play, to start part-way through. The projector and the stream jump there together.
 - Under the player you can change the item's settings at any time, even after it was added or while it plays: **Repeat until stopped**, **Play the sound in the room too**, **Volume**, and for YouTube links **Start at**. They're saved in the order of service; turning Repeat on while a video plays takes effect straight away.
 - Videos without sound (for example a silent announcement loop) play too.
 - Background music steps aside automatically while a video plays.
