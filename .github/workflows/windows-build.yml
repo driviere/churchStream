@@ -4,7 +4,10 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
+    # The download website (Firebase Hosting) doesn't affect the app: don't rebuild for it.
+    paths-ignore: ['website/**', 'firebase.json', '.firebaserc']
   pull_request:
+    paths-ignore: ['website/**', 'firebase.json', '.firebaserc']
   workflow_dispatch:
     inputs:
       release_tag:
