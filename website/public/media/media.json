@@ -1,0 +1,18 @@
+{
+  "groups": [
+    {
+      "id": "sda-logo",
+      "title": "Seventh-day Adventist Church logo",
+      "description": "Transparent PNG, 840 × 840. In ChurchStream, add it under Settings → Appearance → Church logo, then show it with the Logo button.",
+      "note": "The logo is a registered trademark of the General Conference of Seventh-day Adventists. It's offered here for Seventh-day Adventist congregations to use in their services, following the Church's brand guidelines.",
+      "items": [
+        { "name": "Black", "file": "logos/sda-logo-black.png", "bg": "light" },
+        { "name": "Magenta", "file": "logos/sda-logo-magenta.png", "bg": "light" },
+        { "name": "Teal", "file": "logos/sda-logo-teal.png", "bg": "light" },
+        { "name": "Charcoal", "file": "logos/sda-logo-charcoal.png", "bg": "light" },
+        { "name": "Grey", "file": "logos/sda-logo-grey.png", "bg": "light" },
+        { "name": "White", "file": "logos/sda-logo-white.png", "bg": "dark", "hint": "On dark" }
+      ]
+    }
+  ]
+}

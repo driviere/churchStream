@@ -96,3 +96,33 @@
     })
     .catch(() => { /* Offline or rate-limited: the links still work. */ });
 })();
+
+// --- Church media: built from /media/media.json, so new media is a file plus one line there. ----
+(() => {
+  const box = document.getElementById('media-groups');
+  if (!box) return;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const kind = (f) => (f.split('.').pop() || '').toUpperCase();
+  const isImage = (f) => /\.(png|jpe?g|gif|webp|svg)$/i.test(f);
+  fetch('/media/media.json')
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((data) => {
+      box.innerHTML = (data.groups || []).map((g) => `
+        <div class="media-group" id="media-${esc(g.id)}">
+          <h3>${esc(g.title)}</h3>
+          ${g.description ? `<p>${esc(g.description)}</p>` : ''}
+          <div class="media-grid">
+            ${(g.items || []).map((it) => {
+              const url = '/media/' + it.file.split('/').map(encodeURIComponent).join('/');
+              const name = it.file.split('/').pop();
+              return `<a class="media-item" href="${url}" download="${esc(name)}" aria-label="Download ${esc(g.title)}, ${esc(it.name)} (${kind(name)})">
+                <span class="media-thumb${it.bg === 'dark' ? ' dark' : ''}">${isImage(name) ? `<img src="${url}" alt="" loading="lazy">` : `<b>${kind(name)}</b>`}</span>
+                <span class="media-meta"><b>${esc(it.name)}</b><span>${esc(it.hint || kind(name))}</span></span>
+              </a>`;
+            }).join('')}
+          </div>
+          ${g.note ? `<p class="media-note">${esc(g.note)}</p>` : ''}
+        </div>`).join('');
+    })
+    .catch(() => { box.innerHTML = '<p class="muted">The media list couldn’t be loaded. <a href="/media/media.json">See the list of files</a>.</p>'; });
+})();
