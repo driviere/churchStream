@@ -4,25 +4,47 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [
-      { "source": "/download", "destination": "/#download", "type": 302 },
-      { "source": "/manual", "destination": "https://github.com/driviere/churchStream/blob/main/public/manual.md", "type": 302 }
+      {
+        "source": "/download",
+        "destination": "/#download",
+        "type": 302
+      },
+      {
+        "source": "/manual",
+        "destination": "https://github.com/driviere/churchStream/blob/main/public/manual.md",
+        "type": 302
+      }
     ],
     "headers": [
       {
-        "source": "**/*.@(css|js)",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
-      },
-      {
-        "source": "img/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
-      },
-      {
         "source": "**",
         "headers": [
-          { "key": "X-Content-Type-Options", "value": "nosniff" },
-          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(png|jpg|jpeg|svg|webp|gif)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
         ]
       }
+    ],
+    "predeploy": [
+      "node website/build-media.js"
     ]
   }
 }
