@@ -284,6 +284,7 @@ Keys are stored only on this computer and are never shown in full again.
 | “The computer is struggling to keep up” | Choose **Low bandwidth** quality, close other programs, and plug the laptop into power. |
 | “Upload is too slow” | Use **Low bandwidth**, use a wired network cable, or stream to one platform. |
 | Projector window on the wrong screen | Settings → Projector → choose the display, then **Open projector window** again. |
+| A hymnal or Bible won't download, but websites work | The message says why. Allow ChurchStream in your antivirus's web protection (HTTPS scanning) or the content filter, or download on another network. ChurchStream already trusts the computer's certificates and tries a second address (jsDelivr) when GitHub's file server is blocked. |
 | Tablet can't connect | Make sure the tablet is on the same Wi-Fi, and allow ChurchStream through Windows Firewall (Private networks). |
 
 Click **Details** on any red banner, or open Settings → Advanced, to see the log. **Copy** puts it on the clipboard so you can share it when asking for help. You can also choose the video encoder manually there.

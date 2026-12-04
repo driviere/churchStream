@@ -17,6 +17,10 @@ process.emitWarning = function (warning, ...rest) {
   return emitWarning.call(process, warning, ...rest);
 };
 
+// Downloads (hymnals, Bibles, updates) trust the computer's certificates as the browser does, so
+// antivirus web protection and content filters don't make them fail while websites still load.
+require('./lib/importers/net').trustSystemCertificates();
+
 const paths = require('./lib/paths');
 const office = require('./lib/office');
 const assets = require('./lib/assets');

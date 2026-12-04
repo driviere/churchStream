@@ -430,6 +430,7 @@ Paste a YouTube link in **+ Add → Video, music or YouTube** and click **Find**
 | **Facebook won't connect** | Facebook keys usually work once: paste a fresh key from Live Producer. |
 | **YouTube says "no data"** | Wait 20–30 seconds after going live; check that the YouTube key is current in YouTube Studio. |
 | **"The computer is struggling to keep up"** | Choose *Low bandwidth* quality in Settings → YouTube & Facebook, close other programs, and plug the laptop in. |
+| **A hymnal or Bible won't download, but websites work** | The message says why. ChurchStream trusts the same security certificates as your browser and tries a second download address by itself. If it still fails: allow **ChurchStream** in your antivirus (its *web protection* or *HTTPS scanning*) or the church's content filter, or turn that feature off while you download. A network that needs a proxy server isn't supported yet: download at home or on another network. |
 | **Phone can't connect** | Same Wi-Fi as the computer; allow ChurchStream in the Windows firewall, or set the network to Private. |
 | **The projector opened on the wrong screen** | Settings → Projector, pick the other display, then **Show test on projector**. |
 | **Something else** | Click **Details** on the banner, or open Settings → Advanced, then **Copy** the log and share it when asking for help. |
