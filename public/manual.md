@@ -351,9 +351,9 @@ Open **Settings → Phones & tablets**, or click the phone button in the top bar
 
 | Page | Address | For |
 |---|---|---|
-| **Phone remote** | `/remote` | Huge **Next** and **Back** buttons, Clear, Logo and Black, what's on screen and what's next, and the order of service: tap an item to show it. You can also swipe the picture left or right. A Bluetooth clicker paired with the phone works too. |
+| **Phone remote** | `/remote` | Huge **Next** and **Back** buttons, Clear, Logo and Black, a picture of what's on screen and an **Up next** picture of the slide Next will show (at the end of an item, the first slide of the next one). Below the buttons, the **slides** of the item on screen (Verse 1, Refrain…) and the order of service: tap a slide or an item to show it. You can also swipe the picture left or right. A Bluetooth clicker paired with the phone works too. |
 | **Control panel** | `/control` | Everything, arranged for a tablet or phone (see [A tour of the control panel](#2-a-tour-of-the-control-panel)). |
-| **Stage screen** | `/stage` | Current and next slide and a clock, for musicians and the speaker. |
+| **Stage screen** | `/stage` | Current and next slide and a clock, for musicians and the speaker. The words follow **Text size** and **Smallest text size** (Settings → Appearance), like the projector, so a long verse always fits. At the end of an item, Next says what comes after it in the order of service. |
 | **Projector** | `/display` | Only if the projector is connected to a different computer. |
 
 If a control panel password is set (Settings → General), the remote and control panel ask for it. The stage screen and projector never do.
