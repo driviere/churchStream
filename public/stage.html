@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Stage</title>
+<link rel="stylesheet" href="/shared.css">
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -12,11 +13,15 @@
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; color: #9aa3b2; font-size: clamp(14px, 2.2vw, 22px); }
   header .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #clock { color: #fff; font-variant-numeric: tabular-nums; font-size: clamp(22px, 4vw, 44px); font-weight: 600; }
-  #now { font-size: clamp(22px, 5.2vw, 64px); line-height: 1.25; font-weight: 600; white-space: pre-line; overflow: hidden; }
+  /* The words on screen: the projector's font and line height, sized from Settings → Appearance (see fitNow). */
+  #now { font-family: 'Inter ChurchStream', 'Segoe UI', system-ui, sans-serif; font-size: clamp(22px, 5.2vw, 64px); line-height: 1.28; font-weight: 600; white-space: pre-line; overflow: hidden; min-height: 0; overflow-wrap: break-word; }
   #now.blank { color: #4b5361; font-weight: 400; }
   footer { border-top: 1px solid #262c36; padding-top: 12px; }
   footer .label { color: #6b7483; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
-  #next { color: #9aa3b2; font-size: clamp(16px, 2.8vw, 32px); line-height: 1.3; white-space: pre-line; max-height: 6.6em; overflow: hidden; }
+  /* A fixed height (3 lines), so the screen keeps the same layout on every slide: a longer next
+     slide is cut off, fading out at the bottom, rather than made smaller. */
+  #next { color: #9aa3b2; font-size: clamp(16px, 2.8vw, 32px); line-height: 1.3; white-space: pre-line; overflow-wrap: break-word; overflow: hidden; height: 3.9em;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
   .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 14px; font-weight: 600; margin-left: 8px; vertical-align: middle; }
   body.offline #now, body.offline #next { opacity: .35; }
   body.offline #title { color: #f59e0b; }
@@ -27,18 +32,62 @@
 <div id="now" class="blank"></div>
 <footer><div class="label">Next</div><div id="next"></div></footer>
 <script type="module">
-import { connect, countdownParts } from '/shared.js';
+import { connect, countdownParts, textSizes } from '/shared.js';
+const $ = (id) => document.getElementById(id);
+
+// The words on screen follow "Text size" and "Smallest text size" (Settings → Appearance), as on
+// the projector: they start at the largest size and get only as small as needed, never below the
+// smallest. Those sizes are in cqh of the projector's 16:9 screen, whose text box is 88% of its
+// width by 83% of its height (shared.css). Here that box is scaled to fit inside #now, so a
+// slide fits here whenever it fits the projector. Slides too long for the projector at the
+// smallest size are split onto more slides by ChurchStream (lib/fit.js), so they fit here too.
+const BOX_W = 177.78 * 0.88; // the projector's text box, in cqh
+const BOX_H = 83;
+let theme = {};
+const fits = (el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+function fitBox(el, min, max) {
+  el.style.fontSize = max + 'px';
+  if (!el.textContent || fits(el)) return;
+  let lo = min;
+  let hi = max;
+  for (let i = 0; i < 10 && hi - lo > 0.5; i++) {
+    const mid = (lo + hi) / 2;
+    el.style.fontSize = mid + 'px';
+    if (fits(el)) lo = mid; else hi = mid;
+  }
+  el.style.fontSize = lo + 'px';
+}
+function fitNow() {
+  const el = $('now');
+  el.style.fontSize = '';
+  const u = Math.min(el.clientWidth / BOX_W, el.clientHeight / BOX_H); // px per cqh
+  if (!u) return;
+  const { min, max } = textSizes(theme);
+  fitBox(el, min * u, max * u);
+}
+addEventListener('resize', fitNow);
+if (document.fonts) document.fonts.ready.then(fitNow);
+
 let cd = null;
-const tickStage = () => { if (cd) { const p = countdownParts(cd.c, Date.now() + cd.skew); $('now').textContent = p.done ? p.message : `${p.message}\n${p.time}`; } };
+let cdText = '';
+const tickStage = () => {
+  if (!cd) return;
+  const p = countdownParts(cd.c, Date.now() + cd.skew);
+  const t = p.done ? p.message : `${p.message}\n${p.time}`;
+  if (t === cdText) return;
+  cdText = t;
+  $('now').textContent = t;
+  fitNow();
+};
 setInterval(tickStage, 500);
 const END = { bible: 'End of reading', song: 'End of song' };
-const $ = (id) => document.getElementById(id);
 const tick = () => { const d = new Date(); $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}`; };
 tick(); setInterval(tick, 5000);
 connect((s) => {
   // Lost the connection: say so, so nobody reads old words as current.
   document.body.classList.toggle('offline', !s);
   if (!s) { $('title').textContent = 'Reconnecting to ChurchStream…'; return; }
+  theme = (s.config && s.config.theme) || {};
   const live = s.live;
   const item = live && live.item;
   const slide = item && item.slides[live.index];
@@ -46,9 +95,18 @@ connect((s) => {
   $('title').textContent = item ? `${item.title}${item.subtitle ? ' · ' + item.subtitle : ''}` : 'Waiting for the first slide…';
   if (s.black || s.clear) $('title').insertAdjacentHTML('beforeend', `<span class="pill">${s.black ? 'Black' : 'Cleared'}</span>`);
   cd = item && item.kind === 'countdown' ? { c: item.countdown, skew: s.now - Date.now() } : null;
+  cdText = '';
   if (cd) tickStage(); else $('now').textContent = slide ? slide.text : '';
   $('now').classList.toggle('blank', !slide);
-  $('next').textContent = next ? next.text : (item ? END[item.kind] || 'End of this item' : '');
+  // At the end of an item, name what comes after it in the order of service.
+  let after = '';
+  if (item && !next) {
+    const items = (s.plan && s.plan.items) || [];
+    const at = items.findIndex((x) => x.uid === item.key);
+    if (at >= 0) after = items[at + 1] ? ` · then ${items[at + 1].title}` : ' · end of the service';
+  }
+  $('next').textContent = next ? (next.image ? 'Picture slide' : next.text) : (item ? (END[item.kind] || 'End of this item') + after : '');
+  fitNow();
 });
 </script>
 </body>
