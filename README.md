@@ -92,7 +92,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 | One search box | Hymn numbers, song titles, words and Bible references, all in one place. |
 | Big Next button | Also works with the arrow keys, Space or a presentation clicker. |
 | Volunteer mode | A simple screen with settings, stream setup and editing hidden, so nothing changes by accident. Press and hold for 2 seconds to leave. |
-| Phone remote | Any phone on the church Wi-Fi becomes the clicker: huge Next and Back buttons, what's next, and the order of service to tap. |
+| Phone remote | Any phone on the church Wi-Fi becomes the clicker: huge Next and Back buttons, a picture of what's next, and the slides and order of service to tap. |
 | Control from a tablet | The full control panel works on a tablet, with swipe-friendly controls. |
 | QR codes | **Settings → Phones & tablets** shows the computer's address and codes to scan. Nothing to install on the phones. |
 | Optional password | Keeps visitors on the Wi-Fi out of the control panel. |
