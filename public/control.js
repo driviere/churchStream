@@ -17,7 +17,8 @@ const toastBus = new EventTarget();
 const toast = (msg, kind = 'info', action = null) => toastBus.dispatchEvent(new CustomEvent('t', { detail: { msg, kind, action, id: Math.random() } }));
 // Open the projector window. On a Mac without Chrome or Edge it opens in Safari instead.
 const openProjector = () => api('/api/projector/open', {}).then((r) => {
-  if (r && r.browser === 'safari') toast('Opened in Safari: drag the window to the projector screen, then press Control-Command-F for full screen. (Google Chrome does this by itself.)', 'info');
+  if (r && r.background) toast('No second screen is connected, so the projector window is open in the background (minimized). To use the projector: plug it in, close the window, then open it again.', 'info');
+  else if (r && r.browser === 'safari') toast('Opened in Safari: drag the window to the projector screen, then press Control-Command-F for full screen. (Google Chrome does this by itself.)', 'info');
 }).catch(fail);
 // Undo the last change to the order of service (removing an item, New service, opening one…).
 const undoPlan = () => api('/api/plan/undo', {}).then((r) => toast(r.ok ? 'Undone' : 'Nothing to undo')).catch(fail);
@@ -654,7 +655,7 @@ function Aside({ s, onGoLive, onStop, active }) {
   return html`<aside class=${'aside' + (active ? ' active' : '')}>
     <div class="card mini">
       <div class="card-head"><b>Screens</b>
-        <span class="note-r">${s.projectorOpen
+        <span class="note-r">${s.projectorBackground && html`<span class="hint" style="margin:0 8px 0 0" title="No second screen was connected. Plug the projector in, close the window, then open it again.">In the background</span>`}${s.projectorOpen
           ? html`<button class="btn small ghost" onClick=${() => api('/api/projector/close', {}).catch(fail)}>Close window</button>`
           : html`<button class="btn small" onClick=${openProjector}>Open on projector</button>`}</span></div>
       ${s.streamOnScreens && !s.black
@@ -2351,14 +2352,16 @@ function SectionProjector({ s }) {
   return html`<div>
     <div class="note" style="margin-bottom:18px">Your two screens share one picture through the <b>HDMI splitter</b>, so ChurchStream drives a single projector output.</div>
     ${mons.length > 0 && html`<div class="field"><label class="label">Which display is the projector?</label>
-      <div class="choices">${mons.map((m) => html`<button class=${'choice' + (cur.monitor === m.id ? ' on' : '')} onClick=${() => save({ projector: { monitor: m.id, x: m.x, y: m.y } })}><b>${m.label}</b><span>${m.primary ? 'This is usually the laptop screen' : 'Probably the HDMI output'}</span></button>`)}</div></div>`}
+      <div class="choices">${mons.map((m) => html`<button class=${'choice' + (cur.monitor === m.id ? ' on' : '')} onClick=${() => save({ projector: { monitor: m.id, x: m.x, y: m.y } })}><b>${m.label}</b><span>${m.primary ? 'This is usually the laptop screen' : 'Probably the HDMI output'}</span></button>`)}</div>
+      <div class="hint">If this display isn't connected, the projector uses any other screen that isn't the laptop's own.</div></div>`}
     ${devs && !mons.length && html`<div class="note" style="margin-bottom:16px">Open <b>${location.origin}/display</b> in a browser on the projector screen and press <kbd>F11</kbd> for full screen.</div>`}
     <div class="row wrap" style="margin-bottom:16px">
       <button class="btn primary" onClick=${openProjector}>Open projector window</button>
       <button class="btn" onClick=${() => api('/api/projector/identify', {}).catch(fail)}>Show test on projector</button>
       ${s.projectorOpen && html`<button class="btn ghost" onClick=${() => api('/api/projector/close', {}).catch(fail)}>Close it</button>`}
     </div>
-    <label class="switch"><input type="checkbox" checked=${cur.autoLaunch} onChange=${(e) => save({ projector: { autoLaunch: e.target.checked } })} /><span>Open the projector automatically when ChurchStream starts</span></label>
+    <label class="switch"><input type="checkbox" checked=${cur.autoLaunch} onChange=${(e) => save({ projector: { autoLaunch: e.target.checked } })} /><span>Start the projector on the second screen when ChurchStream starts</span></label>
+    <div class="hint">If no second screen is connected, the projector window opens in the background (minimized). After plugging the projector in, close the window and open it again: it goes to the second screen by itself.</div>
     ${lan.length > 0 && html`<div class="note" style="margin-top:16px"><b>Stage screen for musicians:</b> open <b>${lan[0]}/stage</b> on any phone or tablet on the church Wi-Fi to see the current and next slide (QR codes in Phones & tablets).</div>`}
   </div>`;
 }
