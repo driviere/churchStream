@@ -388,3 +388,22 @@ test('Bible: one verse per screen', () => {
   // Without the option, short verses are still grouped.
   assert.ok(b.lookup('Psalm 23', 'kjv').slides.length < 6);
 });
+
+test('Projector screen: second display, or the background when there is none', () => {
+  const { pickScreen } = require('../lib/projector');
+  const laptop = { id: 'A', primary: true, x: 0, y: 0 };
+  const hdmi = { id: 'B', primary: false, x: 1920, y: 0 };
+  const other = { id: 'C', primary: false, x: -1280, y: 0 };
+  // Only the laptop screen: open minimized, even if it was the one chosen.
+  assert.deepEqual(pickScreen([laptop], {}), { monitor: null, background: true });
+  assert.deepEqual(pickScreen([laptop], { monitor: 'A' }), { monitor: null, background: true });
+  // A second screen: use it, with its position as it is now (not the saved one).
+  assert.deepEqual(pickScreen([laptop, hdmi], {}), { monitor: hdmi, background: false });
+  assert.deepEqual(pickScreen([laptop, hdmi], { monitor: 'B', x: 1440, y: 0 }), { monitor: hdmi, background: false });
+  // The chosen display wins when connected; otherwise any screen that isn't the laptop.
+  assert.equal(pickScreen([laptop, hdmi, other], { monitor: 'C' }).monitor, other);
+  assert.equal(pickScreen([laptop, hdmi], { monitor: 'gone' }).monitor, hdmi);
+  // Displays can't be listed (Linux): the saved position, as before.
+  assert.deepEqual(pickScreen([], { x: 1920, y: 0 }), { monitor: { x: 1920, y: 0 }, background: false });
+  assert.deepEqual(pickScreen([], {}), { monitor: null, background: false });
+});
