@@ -12,11 +12,13 @@
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; color: #9aa3b2; font-size: clamp(14px, 2.2vw, 22px); }
   header .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #clock { color: #fff; font-variant-numeric: tabular-nums; font-size: clamp(22px, 4vw, 44px); font-weight: 600; }
-  #now { font-size: clamp(22px, 5.2vw, 64px); line-height: 1.25; font-weight: 600; white-space: pre-line; overflow: hidden; }
+  #now { font-size: clamp(22px, 5.2vw, 64px); line-height: 1.25; font-weight: 600; white-space: pre-line; overflow: hidden; min-height: 0; overflow-wrap: break-word; }
   #now.blank { color: #4b5361; font-weight: 400; }
   footer { border-top: 1px solid #262c36; padding-top: 12px; }
   footer .label { color: #6b7483; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
-  #next { color: #9aa3b2; font-size: clamp(16px, 2.8vw, 32px); line-height: 1.3; white-space: pre-line; max-height: 6.6em; overflow: hidden; }
+  #next { color: #9aa3b2; font-size: clamp(16px, 2.8vw, 32px); line-height: 1.3; white-space: pre-line; overflow-wrap: break-word; overflow: hidden;
+    /* 6.6 lines at the full size: a fixed height, so shrinking the words fits more of them. */
+    max-height: calc(6.6 * clamp(16px, 2.8vw, 32px)); }
   .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 14px; font-weight: 600; margin-left: 8px; vertical-align: middle; }
   body.offline #now, body.offline #next { opacity: .35; }
   body.offline #title { color: #f59e0b; }
@@ -28,11 +30,42 @@
 <footer><div class="label">Next</div><div id="next"></div></footer>
 <script type="module">
 import { connect, countdownParts } from '/shared.js';
+const $ = (id) => document.getElementById(id);
+
+// Words at the full size for this screen, made only as much smaller as needed so every line
+// fits (a long verse otherwise loses its last line behind "Next"). The full size is the CSS
+// clamp() for #now / #next; the smallest is 14px.
+const MIN_PX = 14;
+function fitBox(el) {
+  el.style.fontSize = '';
+  const max = parseFloat(getComputedStyle(el).fontSize) || 32;
+  const fits = () => el.scrollHeight <= el.clientHeight + 1;
+  if (!el.textContent || fits()) return;
+  let lo = MIN_PX;
+  let hi = max;
+  for (let i = 0; i < 10 && hi - lo > 0.5; i++) {
+    const mid = (lo + hi) / 2;
+    el.style.fontSize = mid + 'px';
+    if (fits()) lo = mid; else hi = mid;
+  }
+  el.style.fontSize = lo + 'px';
+}
+const fitAll = () => { fitBox($('now')); fitBox($('next')); };
+addEventListener('resize', fitAll);
+
 let cd = null;
-const tickStage = () => { if (cd) { const p = countdownParts(cd.c, Date.now() + cd.skew); $('now').textContent = p.done ? p.message : `${p.message}\n${p.time}`; } };
+let cdText = '';
+const tickStage = () => {
+  if (!cd) return;
+  const p = countdownParts(cd.c, Date.now() + cd.skew);
+  const t = p.done ? p.message : `${p.message}\n${p.time}`;
+  if (t === cdText) return;
+  cdText = t;
+  $('now').textContent = t;
+  fitBox($('now'));
+};
 setInterval(tickStage, 500);
 const END = { bible: 'End of reading', song: 'End of song' };
-const $ = (id) => document.getElementById(id);
 const tick = () => { const d = new Date(); $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}`; };
 tick(); setInterval(tick, 5000);
 connect((s) => {
@@ -46,9 +79,18 @@ connect((s) => {
   $('title').textContent = item ? `${item.title}${item.subtitle ? ' · ' + item.subtitle : ''}` : 'Waiting for the first slide…';
   if (s.black || s.clear) $('title').insertAdjacentHTML('beforeend', `<span class="pill">${s.black ? 'Black' : 'Cleared'}</span>`);
   cd = item && item.kind === 'countdown' ? { c: item.countdown, skew: s.now - Date.now() } : null;
+  cdText = '';
   if (cd) tickStage(); else $('now').textContent = slide ? slide.text : '';
   $('now').classList.toggle('blank', !slide);
-  $('next').textContent = next ? next.text : (item ? END[item.kind] || 'End of this item' : '');
+  // At the end of an item, name what comes after it in the order of service.
+  let after = '';
+  if (item && !next) {
+    const items = (s.plan && s.plan.items) || [];
+    const at = items.findIndex((x) => x.uid === item.key);
+    if (at >= 0) after = items[at + 1] ? ` · then ${items[at + 1].title}` : ' · end of the service';
+  }
+  $('next').textContent = next ? (next.image ? 'Picture slide' : next.text) : (item ? (END[item.kind] || 'End of this item') + after : '');
+  fitAll();
 });
 </script>
 </body>
