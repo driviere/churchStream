@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChurchStream: free live streaming and worship projection for churches</title>
   <meta name="description" content="ChurchStream puts hymns, Bible readings and announcements on the projector, and streams the service to YouTube and Facebook at the same time. Free for Windows and Mac.">
-  <meta name="theme-color" content="#0d2b3b">
+  <meta name="theme-color" content="#061722">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/img/icon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/img/icon-512.png">
@@ -17,21 +17,23 @@
   <meta name="twitter:card" content="summary">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=5">
-  <script src="/app.js?v=4" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=6">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="/app.js?v=5" defer></script>
 </head>
 <body>
   <a class="skip" href="#download">Skip to downloads</a>
 
-  <header class="hero-wrap" id="top">
+  <header class="topbar-wrap" id="top">
     <div class="wrap topbar">
       <a class="brand" href="/" aria-label="ChurchStream home">
         <img src="/img/logo.svg" alt="" width="34" height="34">
         <span>ChurchStream</span>
       </a>
       <nav class="topnav" aria-label="Main">
-        <a href="#features">Features</a>
+        <a href="#try">Try it</a>
+        <a href="#volunteers">Volunteers</a>
         <a href="#download">Download</a>
         <a href="#songbooks">Songbooks</a>
         <a href="#media">Media</a>
@@ -39,94 +41,104 @@
         <a href="#faq">Questions</a>
       </nav>
     </div>
-
-    <div class="wrap hero">
-      <div class="hero-text">
-        <p class="eyebrow">Free · Windows &amp; Mac · Works offline</p>
-        <h1>Your whole service, from one calm screen.</h1>
-        <p class="lede">ChurchStream puts hymns, Bible readings and announcements on the projector, and streams the service to YouTube and Facebook at the same time. It's made for one laptop, one camera and a few volunteers.</p>
-        <div class="cta">
-          <a class="btn btn-accent btn-lg" id="hero-download" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-Setup.exe">
-            <span class="btn-label" id="hero-label">Download for Windows</span>
-            <span class="btn-sub" id="hero-sub">Installer</span>
-          </a>
-          <a class="btn btn-outline-light btn-lg" href="#install">How to install</a>
-        </div>
-        <p class="hero-alt" id="hero-alt">On a Mac? <a href="#download">Download for Apple chip or Intel</a></p>
-      </div>
-
-      <figure class="hero-art">
-        <div class="mock">
-          <div class="mock-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="/img/screens/projector-hymn.webp?v=2" width="1280" height="720" alt="The projector showing verse 1 of Great Is Thy Faithfulness over a mountain background, with SDA Hymnal 100 in the corner">
-        </div>
-        <figcaption>The projector, exactly as the congregation sees it.</figcaption>
-      </figure>
-    </div>
   </header>
 
   <main>
-    <section class="glance" aria-label="At a glance">
-      <div class="wrap glance-grid">
-        <div><strong>One computer</strong><span>Projector and live stream together. No OBS needed.</span></div>
-        <div><strong>Made for volunteers</strong><span>A setup guide, one search box and a big Next button.</span></div>
-        <div><strong>Phones &amp; tablets</strong><span>A clicker, a stage screen or the full control panel.</span></div>
-        <div><strong>Works offline</strong><span>Hymnals and Bibles stay on the computer.</span></div>
-      </div>
-    </section>
-
-    <section id="tour" class="section tour">
-      <div class="wrap">
-        <h2>See it in action</h2>
-        <p class="section-lede">One control panel on the church computer runs everything. Phones and tablets join in over the church Wi-Fi.</p>
-        <figure class="shot shot-main">
-          <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Control panel</span></div>
-            <a href="/img/screens/control.webp?v=3" class="zoom" aria-label="Open the control panel picture full size"><img src="/img/screens/control.webp?v=3" width="1600" height="1000" loading="lazy" alt="The ChurchStream control panel: the slides of Holy, Holy, Holy with verse 1 on screen, a preview of the projector, the live stream camera with the hymn words over it, the order of service and big Back, Next, Clear, Logo and Black buttons"></a>
+    <div class="hero-wrap spot" data-glow>
+      <div class="wrap hero">
+        <div class="hero-text rise">
+          <p class="eyebrow">Free · Windows &amp; Mac · Works offline</p>
+          <h1>Your whole service, from one <em>calm</em> screen.</h1>
+          <p class="lede">ChurchStream puts hymns, Bible readings and announcements on the projector, and streams the service to YouTube and Facebook at the same time. It's made for one laptop, one camera and a few volunteers.</p>
+          <div class="cta">
+            <a class="btn btn-accent btn-lg" id="hero-download" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-Setup.exe">
+              <span class="btn-label" id="hero-label">Download for Windows</span>
+              <span class="btn-sub" id="hero-sub">Installer</span>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#try">Try it right here</a>
           </div>
-          <figcaption><b>The control panel.</b> Type a hymn number or a verse, build the order of service, then press <b>Next</b>. The preview on the right matches the projector exactly.</figcaption>
-        </figure>
-        <div class="shots-3">
-          <figure class="shot">
-            <div class="frame frame-dark"><img src="/img/screens/projector-bible.webp?v=2" width="1280" height="720" loading="lazy" alt="The projector showing Psalm 23 verse 1 with the name Elder Ruth Thompson, Scripture reading, in the lower corner"></div>
-            <figcaption><b>Bible readings and names.</b> One verse per screen, with the reference, and the reader's name with one tap.</figcaption>
-          </figure>
-          <figure class="shot">
-            <div class="frame frame-dark frame-tablet"><img src="/img/screens/stage.webp?v=2" width="1200" height="838" loading="lazy" alt="The stage screen on a tablet: verse 1 of Great Is Thy Faithfulness in large type, the clock, and the first lines of the refrain coming next"></div>
-            <figcaption><b>Stage screen.</b> Musicians and the speaker see the current words, what's next and the time, on any tablet.</figcaption>
-          </figure>
-          <figure class="shot shot-phone">
-            <div class="frame frame-phone"><img src="/img/screens/remote.webp?v=2" width="590" height="906" loading="lazy" alt="The phone remote: the slide on screen, an Up next card with a picture of the next slide (the refrain), and big Back, Next, Clear, Logo and Black buttons"></div>
-            <figcaption><b>Phone remote.</b> Scan a QR code and any phone becomes the clicker. It shows the slide on screen and the one coming next. Nothing to install.</figcaption>
-          </figure>
+          <p class="hero-alt" id="hero-alt">On a Mac? <a href="#download">Download for Apple chip or Intel</a></p>
         </div>
-        <figure class="shot shot-main shot-stream">
-          <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Stream studio</span></div>
-            <a href="/img/screens/stream.webp?v=3" class="zoom" aria-label="Open the stream studio picture full size"><img src="/img/screens/stream.webp?v=3" width="1600" height="958" loading="lazy" alt="The ChurchStream stream studio: the Pulpit camera waiting in Preview, the Wide camera on air in Program with the hymn words over it, Cut, Auto and a T-bar with fade, dip, slide and wipe transitions, live pictures of four cameras, the slides and video, scene buttons, sound faders and on-screen names"></a>
+
+        <div class="hero-art rise" data-tilt>
+          <div class="tilt">
+            <img class="hero-panel" src="/img/screens/control.webp?v=3" width="1600" height="1000" alt="The ChurchStream control panel on the church computer">
+            <img class="hero-phone" src="/img/screens/remote.webp?v=2" width="590" height="906" alt="The same service on a phone remote">
           </div>
-          <figcaption><b>The stream studio.</b> Up to four cameras, and any phone can be one. Line up the next shot in Preview, then press <b>Auto</b> to fade it onto the live stream. The hymn words are added to the stream automatically, and it goes to YouTube and Facebook at once.</figcaption>
-        </figure>
+        </div>
+      </div>
+    </div>
+
+    <section id="try" class="section center">
+      <div class="wrap rv">
+        <h2>Run a reading. Press Next.</h2>
+        <p class="section-lede">This is all a volunteer has to do on Sabbath morning.</p>
+        <div class="demo" id="demo">
+          <div class="screen" id="demo-screen" aria-live="polite">
+            <div class="verse" id="demo-verse"><p id="demo-text">The Lord is my shepherd; I shall not want.</p><span id="demo-ref">Psalm 23:1 KJV</span></div>
+            <img id="demo-logo" src="/img/logo.svg" alt="Church logo" width="140" height="140" hidden>
+          </div>
+          <div class="demo-keys">
+            <button type="button" class="chip" data-demo="back">Back</button>
+            <button type="button" class="btn btn-accent btn-next" data-demo="next">Next <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button type="button" class="chip" data-demo="logo" aria-pressed="false">Logo</button>
+            <button type="button" class="chip" data-demo="black" aria-pressed="false">Black</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="features" class="section section-tint">
+    <section id="volunteers" class="section">
       <div class="wrap">
-        <h2>Everything a Sabbath service needs</h2>
-        <p class="section-lede">Prepare the order of service before the service starts. During the service, press Next.</p>
-        <div class="cards-3">
-          <article class="card">
-            <div class="ficon ficon-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg></div>
-            <h3>Live streaming</h3>
-            <p>YouTube and Facebook at once. Up to four cameras, and any phone can be one. Names on screen, countdowns, and a recording of every service.</p>
+        <h2 class="rv">A screen for every volunteer</h2>
+        <p class="section-lede rv">One control panel on the church computer runs everything. Phones and tablets join in over the church Wi-Fi.</p>
+        <div class="roles">
+          <div class="role-list" role="tablist" aria-label="Choose a volunteer" aria-orientation="vertical" data-hover>
+            <button class="role" role="tab" id="role-operator" aria-controls="view-operator" aria-selected="true"><b>The operator</b><span>Type a hymn number or a verse, build the order of service, press Next. The preview matches the projector exactly, with 15 backgrounds, Black, Clear and Logo.</span></button>
+            <button class="role" role="tab" id="role-camera" aria-controls="view-camera" aria-selected="false" tabindex="-1"><b>The camera team</b><span>Up to four cameras, and any phone can be one. Line up the next shot in Preview, press Auto, and it fades onto YouTube and Facebook at once. Names, countdowns and a recording of every service. No OBS needed.</span></button>
+            <button class="role" role="tab" id="role-musicians" aria-controls="view-musicians" aria-selected="false" tabindex="-1"><b>The musicians</b><span>Musicians and the speaker see the current words, what comes next and the time, on any tablet.</span></button>
+            <button class="role" role="tab" id="role-phone" aria-controls="view-phone" aria-selected="false" tabindex="-1"><b>Anyone with a phone</b><span>Scan a QR code and any phone becomes the clicker. It shows the slide on screen and the one coming next. Nothing to install.</span></button>
+          </div>
+          <div class="stage spot" data-glow>
+            <figure class="view view-operator" role="tabpanel" id="view-operator" aria-labelledby="role-operator">
+              <a href="/img/screens/control.webp?v=3" class="zoom" data-tilt aria-label="Open this picture full size: the operator"><img src="/img/screens/control.webp?v=3" width="1600" height="1000" loading="lazy" alt="The ChurchStream control panel: the slides of Holy, Holy, Holy with verse 1 on screen, a preview of the projector, the live stream camera with the hymn words over it, the order of service and big Back, Next, Clear, Logo and Black buttons"></a>
+              <figcaption><b>The operator.</b> Type a hymn number or a verse, build the order of service, press Next. The preview matches the projector exactly, with 15 backgrounds, Black, Clear and Logo.</figcaption>
+            </figure>
+            <figure class="view view-camera" role="tabpanel" id="view-camera" aria-labelledby="role-camera">
+              <a href="/img/screens/stream.webp?v=3" class="zoom" data-tilt aria-label="Open this picture full size: the camera team"><img src="/img/screens/stream.webp?v=3" width="1600" height="958" loading="lazy" alt="The ChurchStream stream studio: the Pulpit camera waiting in Preview, the Wide camera on air in Program with the hymn words over it, Cut, Auto and a T-bar with fade, dip, slide and wipe transitions, live pictures of four cameras, the slides and video, scene buttons, sound faders and on-screen names"></a>
+              <figcaption><b>The camera team.</b> Up to four cameras, and any phone can be one. Line up the next shot in Preview, press Auto, and it fades onto YouTube and Facebook at once. Names, countdowns and a recording of every service. No OBS needed.</figcaption>
+            </figure>
+            <figure class="view view-musicians" role="tabpanel" id="view-musicians" aria-labelledby="role-musicians">
+              <a href="/img/screens/stage.webp?v=2" class="zoom" data-tilt aria-label="Open this picture full size: the musicians"><img src="/img/screens/stage.webp?v=2" width="1200" height="838" loading="lazy" alt="The stage screen on a tablet: verse 1 of Great Is Thy Faithfulness in large type, the clock, and the first lines of the refrain coming next"></a>
+              <figcaption><b>The musicians.</b> Musicians and the speaker see the current words, what comes next and the time, on any tablet.</figcaption>
+            </figure>
+            <figure class="view view-phone" role="tabpanel" id="view-phone" aria-labelledby="role-phone">
+              <a href="/img/screens/remote.webp?v=2" class="zoom" data-tilt aria-label="Open this picture full size: anyone with a phone"><img src="/img/screens/remote.webp?v=2" width="590" height="906" loading="lazy" alt="The phone remote: the slide on screen, an Up next card with a picture of the next slide (the refrain), and big Back, Next, Clear, Logo and Black buttons"></a>
+              <figcaption><b>Anyone with a phone.</b> Scan a QR code and any phone becomes the clicker. It shows the slide on screen and the one coming next. Nothing to install.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="wrap">
+        <h2 class="rv">Every hymn and verse, ready</h2>
+        <p class="section-lede rv">Prepare the order of service before the service starts. Everything stays on the computer, so it works offline.</p>
+        <div class="cards-2 wide">
+          <article class="card media-card rv" data-glow>
+            <div class="card-pic"><img src="/img/screens/projector-hymn.webp?v=2" width="1280" height="720" loading="lazy" alt="The projector showing verse 1 of Great Is Thy Faithfulness over a mountain background, with SDA Hymnal 100 in the corner"></div>
+            <div class="card-body">
+              <h3>Hymns in a few keystrokes</h3>
+              <p>Both Adventist hymnals. Type <code>100</code> or any line of the words.</p>
+            </div>
           </article>
-          <article class="card">
-            <div class="ficon ficon-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
-            <h3>Projection</h3>
-            <p>Full screen on the projector, with a preview that matches it exactly. 15 backgrounds, Black, Clear and Logo, and a stage screen for musicians.</p>
-          </article>
-          <article class="card">
-            <div class="ficon ficon-navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
-            <h3>Hymns &amp; Bible</h3>
-            <p>Both Adventist hymnals. Type <code>100</code> or any line of the words. KJV and BSB built in. Type references like <code>jn 3:16</code> the way you'd say them.</p>
+          <article class="card media-card rv" data-glow>
+            <div class="card-pic"><img src="/img/screens/projector-bible.webp?v=2" width="1280" height="720" loading="lazy" alt="The projector showing Psalm 23 verse 1 with the name Elder Ruth Thompson, Scripture reading, in the lower corner"></div>
+            <div class="card-body">
+              <h3>Bible readings and names</h3>
+              <p>KJV and BSB built in. Type <code>jn 3:16</code> the way you'd say it, and add the reader's name with one tap.</p>
+            </div>
           </article>
         </div>
       </div>
@@ -134,23 +146,24 @@
 
     <section id="download" class="section">
       <div class="wrap">
-        <h2>Download</h2>
-        <p class="section-lede"><span id="dl-version">The latest version.</span> FFmpeg and everything else ChurchStream needs is included.</p>
+        <div class="download-panel spot" data-glow>
+        <h2>Ready before this Sabbath.</h2>
+        <p class="section-lede">Free and open source, with no accounts, subscriptions or watermarks. <span id="dl-version">The latest version.</span> FFmpeg and everything else ChurchStream needs is included.</p>
         <div class="cards-3">
-          <article class="card dl" data-os="windows">
+          <article class="card dl rv" data-glow data-os="windows">
             <div class="dl-head"><h3>Windows</h3><span class="badge" hidden>Your computer</span></div>
             <p class="muted">Windows 10 or 11</p>
             <a class="btn btn-accent btn-block" data-asset="ChurchStream-Setup.exe" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-Setup.exe">Download installer<span class="size" data-size="ChurchStream-Setup.exe"></span></a>
             <a class="text-link" data-asset="ChurchStream-win-x64.zip" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-win-x64.zip">Portable zip, no installer<span class="size" data-size="ChurchStream-win-x64.zip"></span></a>
           </article>
-          <article class="card dl" data-os="mac">
+          <article class="card dl rv" data-glow data-os="mac">
             <div class="dl-head"><h3>Mac</h3><span class="badge" hidden>Your computer</span></div>
             <p class="muted">macOS 13 Ventura or later</p>
-            <a class="btn btn-navy btn-block" data-arch="arm64" data-asset="ChurchStream-mac-arm64.zip" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-mac-arm64.zip">Apple chip (M1–M4)<span class="size" data-size="ChurchStream-mac-arm64.zip"></span></a>
-            <a class="btn btn-outline btn-block" data-arch="x64" data-asset="ChurchStream-mac-x64.zip" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-mac-x64.zip">Intel Mac<span class="size" data-size="ChurchStream-mac-x64.zip"></span></a>
+            <a class="btn btn-teal btn-block" data-arch="arm64" data-asset="ChurchStream-mac-arm64.zip" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-mac-arm64.zip">Apple chip (M1–M4)<span class="size" data-size="ChurchStream-mac-arm64.zip"></span></a>
+            <a class="btn btn-ghost btn-block" data-arch="x64" data-asset="ChurchStream-mac-x64.zip" href="https://github.com/driviere/churchStream/releases/latest/download/ChurchStream-mac-x64.zip">Intel Mac<span class="size" data-size="ChurchStream-mac-x64.zip"></span></a>
             <p class="small muted">Not sure which? Apple menu → <b>About This Mac</b>. <i>Chip: Apple M…</i> means Apple chip.</p>
           </article>
-          <article class="card dl">
+          <article class="card dl rv" data-glow>
             <div class="dl-head"><h3>Phones &amp; tablets</h3></div>
             <p class="muted"><b class="ink">Nothing to install.</b> On the church computer, open Settings → Phones &amp; tablets and scan a QR code on the same Wi-Fi.</p>
             <p class="small muted">Use a phone as a remote clicker, a stage screen for musicians, a camera, or the full control panel.</p>
@@ -161,25 +174,26 @@
           <a href="https://github.com/driviere/churchStream/releases">All versions</a> ·
           <a href="https://github.com/driviere/churchStream">Source code</a>
         </p>
+        </div>
       </div>
     </section>
 
-    <section id="songbooks" class="section section-tint">
+    <section id="songbooks" class="section">
       <div class="wrap">
         <h2>Songbooks</h2>
         <p class="section-lede">Youth songs and choruses, ready to import. Download a file, then in ChurchStream open <b>Settings → Hymnals &amp; songs</b> and click <b>Import songs…</b></p>
         <div class="cards-2">
-          <article class="card dl">
+          <article class="card dl rv" data-glow>
             <div class="ficon ficon-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
             <h3>Advent Youth Sing</h3>
             <p class="muted">223 songs, numbered as in the book. Type <code>ay 25</code> to open song 25.</p>
-            <a class="btn btn-navy btn-block" href="https://github.com/driviere/churchStream/raw/main/Advent%20Youth%20Sing.churchsongs">Download songbook<span class="size">99 KB</span></a>
+            <a class="btn btn-teal btn-block" href="https://github.com/driviere/churchStream/raw/main/Advent%20Youth%20Sing.churchsongs">Download songbook<span class="size">99 KB</span></a>
           </article>
-          <article class="card dl">
+          <article class="card dl rv" data-glow>
             <div class="ficon ficon-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
             <h3>Adventist Youth Choruses</h3>
             <p class="muted">51 choruses and scripture songs, from <i>Jesus Loves Me</i> to <i>Give Me Oil in My Lamp</i>. Find them by title or any line.</p>
-            <a class="btn btn-navy btn-block" href="https://github.com/driviere/churchStream/raw/main/Adventist%20Youth%20Choruses.churchsongs">Download choruses<span class="size">15 KB</span></a>
+            <a class="btn btn-teal btn-block" href="https://github.com/driviere/churchStream/raw/main/Adventist%20Youth%20Choruses.churchsongs">Download choruses<span class="size">15 KB</span></a>
           </article>
         </div>
         <p class="release-links">Importing again updates the songs but keeps any you've edited. Projecting or streaming songs still under copyright needs your church's CCLI licence.</p>
@@ -228,7 +242,7 @@
       </div>
     </section>
 
-    <section id="install" class="section section-tint">
+    <section id="install" class="section">
       <div class="wrap install">
         <div class="install-main">
           <h2>Install in a few minutes</h2>
