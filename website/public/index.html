@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=2">
-  <script src="/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=5">
+  <script src="/app.js?v=4" defer></script>
 </head>
 <body>
   <a class="skip" href="#download">Skip to downloads</a>
@@ -55,17 +55,13 @@
         <p class="hero-alt" id="hero-alt">On a Mac? <a href="#download">Download for Apple chip or Intel</a></p>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
+      <figure class="hero-art">
         <div class="mock">
-          <div class="mock-bar"><i></i><i></i><i></i></div>
-          <div class="mock-screen">
-            <span class="mock-live">● LIVE · YouTube · Facebook</span>
-            <p class="mock-title">Hymn 100 · Great Is Thy Faithfulness</p>
-            <p class="mock-lines">Great is Thy faithfulness,<br>O God my Father;<br>there is no shadow of turning with Thee.</p>
-            <div class="mock-l3"><b>Pastor John Smith</b><span>Sermon</span></div>
-          </div>
+          <div class="mock-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="/img/screens/projector-hymn.webp?v=2" width="1280" height="720" alt="The projector showing verse 1 of Great Is Thy Faithfulness over a mountain background, with SDA Hymnal 100 in the corner">
         </div>
-      </div>
+        <figcaption>The projector, exactly as the congregation sees it.</figcaption>
+      </figure>
     </div>
   </header>
 
@@ -79,7 +75,40 @@
       </div>
     </section>
 
-    <section id="features" class="section">
+    <section id="tour" class="section tour">
+      <div class="wrap">
+        <h2>See it in action</h2>
+        <p class="section-lede">One control panel on the church computer runs everything. Phones and tablets join in over the church Wi-Fi.</p>
+        <figure class="shot shot-main">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Control panel</span></div>
+            <a href="/img/screens/control.webp?v=3" class="zoom" aria-label="Open the control panel picture full size"><img src="/img/screens/control.webp?v=3" width="1600" height="1000" loading="lazy" alt="The ChurchStream control panel: the slides of Holy, Holy, Holy with verse 1 on screen, a preview of the projector, the live stream camera with the hymn words over it, the order of service and big Back, Next, Clear, Logo and Black buttons"></a>
+          </div>
+          <figcaption><b>The control panel.</b> Type a hymn number or a verse, build the order of service, then press <b>Next</b>. The preview on the right matches the projector exactly.</figcaption>
+        </figure>
+        <div class="shots-3">
+          <figure class="shot">
+            <div class="frame frame-dark"><img src="/img/screens/projector-bible.webp?v=2" width="1280" height="720" loading="lazy" alt="The projector showing Psalm 23 verse 1 with the name Elder Ruth Thompson, Scripture reading, in the lower corner"></div>
+            <figcaption><b>Bible readings and names.</b> One verse per screen, with the reference, and the reader's name with one tap.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="frame frame-dark frame-tablet"><img src="/img/screens/stage.webp?v=2" width="1200" height="838" loading="lazy" alt="The stage screen on a tablet: verse 1 of Great Is Thy Faithfulness in large type, the clock, and the first lines of the refrain coming next"></div>
+            <figcaption><b>Stage screen.</b> Musicians and the speaker see the current words, what's next and the time, on any tablet.</figcaption>
+          </figure>
+          <figure class="shot shot-phone">
+            <div class="frame frame-phone"><img src="/img/screens/remote.webp?v=2" width="590" height="906" loading="lazy" alt="The phone remote: the slide on screen, an Up next card with a picture of the next slide (the refrain), and big Back, Next, Clear, Logo and Black buttons"></div>
+            <figcaption><b>Phone remote.</b> Scan a QR code and any phone becomes the clicker. It shows the slide on screen and the one coming next. Nothing to install.</figcaption>
+          </figure>
+        </div>
+        <figure class="shot shot-main shot-stream">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Stream studio</span></div>
+            <a href="/img/screens/stream.webp?v=3" class="zoom" aria-label="Open the stream studio picture full size"><img src="/img/screens/stream.webp?v=3" width="1600" height="958" loading="lazy" alt="The ChurchStream stream studio: the Pulpit camera waiting in Preview, the Wide camera on air in Program with the hymn words over it, Cut, Auto and a T-bar with fade, dip, slide and wipe transitions, live pictures of four cameras, the slides and video, scene buttons, sound faders and on-screen names"></a>
+          </div>
+          <figcaption><b>The stream studio.</b> Up to four cameras, and any phone can be one. Line up the next shot in Preview, then press <b>Auto</b> to fade it onto the live stream. The hymn words are added to the stream automatically, and it goes to YouTube and Facebook at once.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="features" class="section section-tint">
       <div class="wrap">
         <h2>Everything a Sabbath service needs</h2>
         <p class="section-lede">Prepare the order of service before the service starts. During the service, press Next.</p>
@@ -103,7 +132,7 @@
       </div>
     </section>
 
-    <section id="download" class="section section-tint">
+    <section id="download" class="section">
       <div class="wrap">
         <h2>Download</h2>
         <p class="section-lede"><span id="dl-version">The latest version.</span> FFmpeg and everything else ChurchStream needs is included.</p>
@@ -135,7 +164,7 @@
       </div>
     </section>
 
-    <section id="songbooks" class="section">
+    <section id="songbooks" class="section section-tint">
       <div class="wrap">
         <h2>Songbooks</h2>
         <p class="section-lede">Youth songs and choruses, ready to import. Download a file, then in ChurchStream open <b>Settings → Hymnals &amp; songs</b> and click <b>Import songs…</b></p>
@@ -157,7 +186,7 @@
       </div>
     </section>
 
-    <section id="media" class="section section-tint">
+    <section id="media" class="section">
       <div class="wrap">
         <h2>Church media</h2>
         <p class="section-lede">Logos and pictures for the projector and the stream. Click one to download it.</p>
@@ -199,7 +228,7 @@
       </div>
     </section>
 
-    <section id="install" class="section">
+    <section id="install" class="section section-tint">
       <div class="wrap install">
         <div class="install-main">
           <h2>Install in a few minutes</h2>
@@ -240,7 +269,7 @@
       </div>
     </section>
 
-    <section id="faq" class="section section-tint">
+    <section id="faq" class="section">
       <div class="wrap narrow faq">
         <h2>Questions</h2>
         <details>
@@ -254,6 +283,16 @@
         <details>
           <summary>Do I need internet during the service?</summary>
           <p>Only to stream. Hymnals, Bibles, songs and slides are stored on the computer.</p>
+        </details>
+        <details>
+          <summary>Where are downloaded videos and recordings saved?</summary>
+          <p>In the <code>ChurchStream-data</code> folder: videos you download from YouTube or upload go in its <code>media</code> folder, and recorded services in <code>recordings</code>.</p>
+          <ul class="faq-list">
+            <li><b>Windows installer:</b> <code>C:\Users\&lt;your name&gt;\ChurchStream-data</code>. Quickest way there: press <b>Win + R</b>, type <code>%USERPROFILE%\ChurchStream-data</code> and press Enter.</li>
+            <li><b>Windows portable zip:</b> <code>ChurchStream-data</code>, next to <code>ChurchStream.exe</code>.</li>
+            <li><b>Mac:</b> <code>ChurchStream-data</code> in your home folder (Finder → Go → Home).</li>
+          </ul>
+          <p>Your settings, songs and Bibles are kept there too. Updating, reinstalling or uninstalling never touches this folder. You don't need to open it to use your videos: they're in ChurchStream's media library.</p>
         </details>
         <details>
           <summary>Can we project and stream copyrighted hymns?</summary>

@@ -80,11 +80,25 @@
 
   // --- Latest version and sizes from GitHub -------------------------------------------
   const mb = (bytes) => `${Math.round(bytes / 1048576)} MB`;
-  fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((rel) => {
-      const version = String(rel.tag_name || '').replace(/^v/, '');
-      const sizes = Object.fromEntries((rel.assets || []).map((a) => [a.name, a.size]));
+  // Remembered for 10 minutes: GitHub allows each network about 60 lookups an hour, and a church
+  // full of phones shares one network. A new release shows up within 10 minutes.
+  const CACHE_KEY = 'cs-latest-release';
+  const CACHE_MS = 10 * 60 * 1000;
+  function latestRelease() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (c && Date.now() - c.at < CACHE_MS && c.version) return Promise.resolve(c);
+    } catch { /* private browsing: no storage */ }
+    return fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((rel) => {
+        const c = { at: Date.now(), version: String(rel.tag_name || '').replace(/^v/, ''), sizes: Object.fromEntries((rel.assets || []).map((a) => [a.name, a.size])) };
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch { /* no storage */ }
+        return c;
+      });
+  }
+  latestRelease()
+    .then(({ version, sizes }) => {
       if (version) $('#dl-version').textContent = `Version ${version}.`;
       $$('[data-size]').forEach((el) => {
         const s = sizes[el.dataset.size];

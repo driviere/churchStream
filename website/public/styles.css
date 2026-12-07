@@ -69,6 +69,9 @@ h1, h2, h3 { margin: 0; }
 .mock { border-radius: 14px; background: var(--navy-deep); border: 1px solid #24495c; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
 .mock-bar { display: flex; gap: 6px; padding: 10px 12px; background: #123546; }
 .mock-bar i { width: 10px; height: 10px; border-radius: 5px; background: #3c6478; }
+.hero-art { margin: 0; }
+.hero-art img { display: block; width: 100%; height: auto; }
+.hero-art figcaption { margin-top: 12px; font-size: 13px; color: var(--on-navy-2); text-align: center; }
 .mock-screen { position: relative; padding: 52px 28px 84px; text-align: center; background: #1b4a63; }
 .mock-live { position: absolute; top: 12px; left: 12px; background: #c23b1e; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
 .mock-title { margin: 0 0 10px; font-size: 13px; color: var(--on-navy-2); }
@@ -136,7 +139,7 @@ h1, h2, h3 { margin: 0; }
 .install { display: flex; flex-wrap: wrap; gap: 48px; }
 .install-main { flex: 1 1 460px; min-width: 0; }
 .install h2 { margin-bottom: 24px; }
-.tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--tint); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 24px; }
+.tabs { display: inline-flex; gap: 4px; padding: 4px; background: #e3ecf0; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 24px; }
 .tabs button { font: inherit; font-weight: 600; font-size: 15px; min-height: 40px; padding: 8px 20px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(13,43,59,.15); }
 .steps { margin: 0 0 18px; padding-left: 22px; font-size: 16px; line-height: 1.7; color: var(--ink-2); }
@@ -147,7 +150,7 @@ h1, h2, h3 { margin: 0; }
 
 /* FAQ */
 .faq h2 { margin-bottom: 24px; }
-.faq details { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; }
+.faq details { background: var(--tint); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; }
 .faq summary { cursor: pointer; font-weight: 700; padding: 18px 22px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; font-weight: 600; color: var(--teal-ink); font-size: 20px; line-height: 1; }
@@ -183,3 +186,31 @@ h1, h2, h3 { margin: 0; }
 .media-meta b { font-weight: 600; }
 .media-meta span { font-size: 12.5px; color: var(--muted); }
 .media-note { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); max-width: 760px; }
+
+/* See it in action */
+.tour .section-lede { max-width: 720px; }
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { margin-top: 14px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.shot figcaption b { color: var(--ink); }
+.frame { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 24px 48px -28px rgba(13,43,59,.45); }
+.frame-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #eef3f5; border-bottom: 1px solid var(--line); }
+.frame-bar i { width: 10px; height: 10px; border-radius: 5px; background: #c9d6dc; }
+.frame-bar span { margin-left: 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.frame-dark { background: #000; border-color: #1d3a49; }
+.frame-tablet { border: 10px solid #1b2a33; border-radius: 22px; }
+.frame-phone { border: 8px solid #1b2a33; border-radius: 30px; max-width: 250px; margin: 0 auto; }
+.shot-main { margin-bottom: 56px; }
+.shot-main figcaption { max-width: 760px; }
+.shot-stream { margin: 72px 0 0; }
+.shots-3 { display: grid; grid-template-columns: 1.25fr 1.1fr 0.75fr; gap: 32px; align-items: start; }
+.shot-phone figcaption { text-align: left; }
+@media (max-width: 900px) {
+  .shots-3 { grid-template-columns: 1fr 1fr; }
+  .shot-phone { grid-column: 1 / -1; max-width: 320px; margin: 0 auto; }
+}
+@media (max-width: 560px) { .shots-3 { grid-template-columns: 1fr; } }
+.zoom { display: block; cursor: zoom-in; }
+.faq-list { margin: -6px 0 14px; padding: 0 22px 0 42px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.faq-list li { margin-bottom: 6px; }
+.faq code { word-break: break-all; }
