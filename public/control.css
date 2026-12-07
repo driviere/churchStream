@@ -737,7 +737,7 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
 .monitor-head { display: flex; align-items: center; gap: 8px; font-weight: 700; min-height: 24px; }
 .monitor-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tally-tag { padding: 3px 8px; border-radius: 6px; font-size: 12px; letter-spacing: .04em; font-weight: 800; }
-.tally-tag.preview { background: #dcfae6; color: #067647; }
+.tally-tag.in-preview { background: #dcfae6; color: #067647; }
 .tally-tag.program { background: var(--live); color: #fff; }
 .monitor { position: relative; aspect-ratio: 16 / 9; background: #0b0f14; border-radius: 10px; overflow: hidden; display: grid; place-items: center; }
 .monitor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -757,7 +757,7 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
 .src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .src-tile { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 3px solid #1e293b; border-radius: 9px; overflow: hidden; background: #1e293b; cursor: pointer; }
 .src-tile.live { border-color: var(--live); }
-.src-tile.preview { border-color: #17b26a; }
+.src-tile.in-preview { border-color: #17b26a; }
 .src-pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .src-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; background: linear-gradient(transparent, rgba(0,0,0,.65)); color: #fff; font-size: 11px; font-weight: 700; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .src-tally { position: absolute; top: 4px; right: 4px; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; color: #fff; background: #067647; }
@@ -766,7 +766,7 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 11px; padding: 1px 6
 .scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .scene-card { position: relative; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); }
 .scene-card.live { border-color: var(--live); }
-.scene-card.preview { border-color: #17b26a; }
+.scene-card.in-preview { border-color: #17b26a; }
 .scene-pick { display: block; width: 100%; padding: 8px; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .scene-thumb { position: relative; display: block; aspect-ratio: 16 / 9; background: #0f1720; border-radius: 7px; overflow: hidden; }
 .scene-thumb span { position: absolute; }

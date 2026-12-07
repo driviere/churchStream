@@ -3411,7 +3411,7 @@ function StudioView({ s }) {
     <div class="studio-grid">
       <main class="studio-main">
         <section class="card studio-monitors" aria-label="Preview and Program">
-          <${Monitor} src="/studio/preview.mjpeg" run=${run} kind="preview" label="PREVIEW" name=${sceneName(info, studio.preview)} />
+          <${Monitor} src="/studio/preview.mjpeg" run=${run} kind="in-preview" label="PREVIEW" name=${sceneName(info, studio.preview)} />
           <${TransitionControls} s=${s} />
           <${Monitor} src="/stream.mjpeg" run=${run} kind="program" label=${st.mode === 'live' ? 'PROGRAM · LIVE' : 'PROGRAM'} name=${sceneName(info, studio.onAir)} />
           ${st.mode === 'off' && html`<div class="studio-off"><span>The camera is off.</span><button class="btn" onClick=${() => api('/api/stream/start', { mode: 'preview' }).catch(fail)}>Preview camera</button></div>`}
@@ -3421,7 +3421,7 @@ function StudioView({ s }) {
           <div class="studio-head"><b>Sources</b><span class="muted">Click one to put it ${quick ? 'on air' : 'in Preview'}</span></div>
           <div class="src-grid">
             ${info && info.tiles.concat('black').map((id) => {
-              const tally = onAirSources.has(id) ? 'live' : previewSources.has(id) ? 'preview' : '';
+              const tally = onAirSources.has(id) ? 'live' : previewSources.has(id) ? 'in-preview' : '';
               return html`<button class=${'src-tile ' + tally} onClick=${() => pick(id)} title=${sceneName(info, id)}>
                 <${SourcePicture} info=${info} source=${id} />
                 <span class="src-name">${sceneName(info, id)}</span>
@@ -3440,7 +3440,7 @@ function StudioView({ s }) {
           </div>
           <div class="scene-grid">
             ${shown.map((sc) => {
-              const tally = sc.id === studio.onAir ? 'live' : sc.id === studio.preview ? 'preview' : '';
+              const tally = sc.id === studio.onAir ? 'live' : sc.id === studio.preview ? 'in-preview' : '';
               const n = scenes.indexOf(sc) + 1;
               return html`<div class=${'scene-card ' + tally}>
                 <button class="scene-pick" onClick=${() => pick(sc.id)} title=${n <= 9 ? `Key ${n}` : ''}>
