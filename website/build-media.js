@@ -33,8 +33,10 @@ ${g.note ? `            <p class="media-note">${esc(g.note)}</p>\n` : ''}       
 }).join('\n');
 
 const html = fs.readFileSync(indexPath, 'utf8');
-const re = /(<!-- media:start[^>]*-->\n)[\s\S]*?(<!-- media:end -->)/;
+const re = /(<!-- media:start[^>]*-->\r?\n)[\s\S]*?(<!-- media:end -->)/;
 if (!re.test(html)) throw new Error('index.html has no <!-- media:start --> … <!-- media:end --> markers');
-const out = html.replace(re, (_, a, b) => `${a}${groups}\n${b}`);
+// Keep the page's own line endings (CRLF in a Windows checkout).
+const eol = html.includes('\r\n') ? '\r\n' : '\n';
+const out = html.replace(re, (_, a, b) => `${a}${`${groups}\n`.replace(/\r?\n/g, eol)}${b}`);
 if (out !== html) fs.writeFileSync(indexPath, out);
 console.log(`Church media: ${(data.groups || []).reduce((n, g) => n + (g.items || []).length, 0)} files in ${(data.groups || []).length} group(s).`);
