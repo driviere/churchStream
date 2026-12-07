@@ -202,6 +202,7 @@ h1, h2, h3 { margin: 0; }
 .frame-phone { border: 8px solid #1b2a33; border-radius: 30px; max-width: 250px; margin: 0 auto; }
 .shot-main { margin-bottom: 56px; }
 .shot-main figcaption { max-width: 760px; }
+.shot-stream { margin: 72px 0 0; }
 .shots-3 { display: grid; grid-template-columns: 1.25fr 1.1fr 0.75fr; gap: 32px; align-items: start; }
 .shot-phone figcaption { text-align: left; }
 @media (max-width: 900px) {
