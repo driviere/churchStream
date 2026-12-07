@@ -1,6 +1,6 @@
 # ChurchStream user manual
 
-ChurchStream runs your church's screens and live stream from one simple control panel. It shows hymns, Bible readings, announcements and names on the projector, and streams the service to YouTube and Facebook. It was made for Seventh-day Adventist churches with one computer, one camera and a projector (or several screens on an HDMI splitter).
+ChurchStream runs your church's screens and live stream from one simple control panel. It shows hymns, Bible readings, announcements and names on the projector, and streams the service to YouTube and Facebook. It is made for churches with one computer, one camera and a projector (or several screens on an HDMI splitter).
 
 This manual is written for volunteers. You don't need any technical knowledge.
 
@@ -57,11 +57,11 @@ On a Mac:
 
 ### First-time setup
 A short setup guide walks you through:
-- **Church name and location.** The location is used for sunset and Sabbath times. In Google Maps, right-click your church, click the numbers at the top to copy them, and paste them in.
+- **Church name** and logo. If your church keeps the Sabbath, add its location too, for [sunset times](#sunset-and-sabbath-times).
 - **Camera and sound.** Pick your camera and microphone (or the sound desk). You should see the picture and the sound meter move.
 - **Projector.** Choose which screen output goes to the projector.
 - **YouTube and Facebook.** Paste your stream keys, or skip this if you only use the projector.
-- **Hymnals.** Download the *SDA Hymnal* (1985) and/or the *Church Hymnal* (1941). Each takes about a minute.
+- **Hymns and songs.** Download or import the [hymn books](#hymn-books) and songs your church sings, or skip this and add them later.
 
 You can change all of this later in **Settings** (the ⚙ button).
 
@@ -99,7 +99,7 @@ On a phone or tablet the control panel rearranges itself for touch:
 
 ## 3. Building the order of service
 
-You can build the service during the week or on Sabbath morning.
+You can build the service during the week or on the day.
 
 ### Starting a new service
 Click **New** above the order of service and choose:
@@ -113,7 +113,7 @@ The previous order of service is never lost: it's kept in **Save / open → Rece
 1. Type in the search bar, for example `73`, `holy holy` or `Isaiah 40:28-31`.
 2. Press **Shift + Enter**, or click **Add**, to add the result to the order of service. Press **Enter** to show it straight away.
 
-Hymn numbers search your default hymnal. Type `ch 100` for the Church Hymnal, `sda 100` for the SDA Hymnal or `ay 25` for Advent Youth Sing.
+A hymn number finds the song with that number in your library (see *Hymn books* below).
 
 ### Adding songs and choruses
 - **One song:** click **+ Add → Song or chorus** at the end of the order of service (or type its title in the search bar and, if it isn't found, click **Create a song**), paste the words and save. A blank line starts a new slide; a line such as `Chorus` or `Verse 2` names the part that follows.
@@ -121,14 +121,19 @@ Hymn numbers search your default hymnal. Type `ch 100` for the Church Hymnal, `s
   - ChurchStream songs files (**.churchsongs**);
   - text files and Word documents, either one song or a numbered list of songs (`25. Title`, then the words);
   - CCLI SongSelect downloads, OpenLyrics (OpenLP and other church software), ChordPro (chords are left out) and CSV spreadsheets with title and lyrics columns.
-- Before importing, choose where the songs go: **Advent Youth Sing**, **My own songs**, or a hymnal. Songs in a songbook can be found by number (`ay 25`) as well as by title or words. Importing again updates the songs, but keeps any you've edited.
+- Importing again updates the songs, but keeps any you've edited.
 - PDF files can't be read directly. Copy the words into a Word or text file first.
 
-### Advent Youth Sing (AY Sing)
-ChurchStream doesn't include the AY Sing songbook: there's no free copy to download. If your church has it as a file, import it with the **Import…** button on the **Advent Youth Sing** card in **Settings → Hymnals & songs**. After that, type `ay 25` to open song 25. To make `25` alone open AY Sing, choose it under **When you type just a number**.
+### Hymn books
+Every hymn book is added in the same place, **Settings → Hymnals & songs**:
+- **Seventh-day Adventist Hymnal** (1985) and **Church Hymnal** (1941): click **Download**. Each takes about a minute.
+- **Advent Youth Sing:** there's no free copy to download. If your church has it as a file, click **Import…** on its card.
+- **Your own hymn book:** if you have it as a text or Word file, number each hymn (`25. Title`, then the words) and click **Import songs…**, keeping **My own songs and hymnbook** under *Add them to*. Typing `25` in the search bar then opens hymn 25.
+
+With more than one book installed, **When you type just a number** chooses the one that `100` opens. Type `sda 100`, `ch 100` or `ay 25` to pick a book directly.
 
 ### Taking songs to another computer
-In **Settings → Hymnals & songs → Take songs to another computer**, choose the songbook (for example Advent Youth Sing, or My own songs) and click **Save to a file…**. A **.churchsongs** file is saved to Downloads. Copy it to the other laptop (USB stick, email or WhatsApp) and open it there with **Import songs…**.
+In **Settings → Hymnals & songs → Take songs to another computer**, choose the songbook (for example My own songs and hymnbook) and click **Save to a file…**. A **.churchsongs** file is saved to Downloads. Copy it to the other laptop (USB stick, email or WhatsApp) and open it there with **Import songs…**.
 
 ### Choosing which verses to sing
 Open a hymn in the order of service. Under its title, **Verses to sing** shows a button for each verse.
@@ -143,7 +148,6 @@ Click **+ Add** at the end of the order of service:
 - **Responsive reading:** see below.
 - **Slides (PowerPoint, PDF or pictures):** pick the pastor's PowerPoint file (or drop it on the dialog). PowerPoint on this computer opens it in the background, so each slide looks exactly as it does in PowerPoint; this can take up to a minute. A PDF or picture files (one per slide) work too, and from Google Slides choose **File → Download → PDF**. Animations, videos and sounds inside a PowerPoint don't carry over; add a video separately with *Video, music or YouTube*. If PowerPoint isn't installed, ChurchStream uses Keynote (Mac) or LibreOffice when they are, or asks you to save the file as a PDF.
 - **Countdown:** counts down to the start of the service, optionally with announcements changing underneath.
-- **Sunset times:** a ready-made slide showing when this Sabbath ends and the next begins.
 - **Video, music or YouTube:** see [section 9](#9-videos-music-and-youtube).
 
 ### Responsive readings
@@ -153,7 +157,16 @@ Click **+ Add** at the end of the order of service:
 
 On the screens, each slide is labelled, and the congregation's words are shown in **gold** so everyone knows when to read.
 
-*The numbered responsive readings at the back of the SDA Hymnal aren't freely available, so ChurchStream builds readings from the Bible translations you have installed.*
+*The numbered responsive readings printed in hymnbooks aren't included, so ChurchStream builds readings from the Bible translations you have installed.*
+
+### Paste a reading
+For a translation you can't import as a file (such as the 1989 NRSV), add one reading at a time:
+1. In the order of service, choose to add **Paste a reading**.
+2. Type the **Passage** (e.g. `John 3:16-18`) and the translation's short name.
+3. Paste or type the words, keeping the verse numbers (or put each verse on its own line), and check the preview.
+4. Click **Add to service** or **Show now**.
+
+It shows like any other reading, with the reference and short name underneath. The words are saved with the service, in its templates and in saved service files. To change them, edit the item. Copyrighted translations have limits on quoting; the NRSV's allows up to 500 verses without written permission, with conditions, including showing "NRSV" with the reference.
 
 ### Bible translations
 **KJV** and the modern-English **BSB** are built in. In **Settings → Bible** you can choose the default translation and download **ASV**, **YLT** or **Darby** (all public domain). To use another translation for one reading, add its short name: `John 3:16 ASV`. **Verses on each screen** chooses **One verse** (the default: each verse gets its own screen, with its reference underneath) or **As many as fit** (short verses share a screen).
@@ -177,9 +190,18 @@ The file needs the whole Bible, or at least the whole New Testament. Importing t
 
 There are 15 built-in backgrounds, and you can add your own photos (they're dimmed a little so words stay readable).
 
+### Sunset and Sabbath times
+For churches that keep the Sabbath from sunset to sunset. Enter your **church location** in **Settings → General**: in Google Maps, right-click your church, click the numbers at the top to copy them, and paste them in. The times are worked out on the computer, with no internet needed. Then:
+- the top bar shows sunset and Sabbath times;
+- **+ Add → Sunset times** makes a slide showing when this Sabbath ends and the next begins;
+- you can type `{sunset}`, `{sabbath-begins}`, `{sabbath-ends}` and `{next-sabbath-begins}` in any text slide or the ticker;
+- the printed order of service says when the Sabbath ends.
+
+To call the broadcast a Sabbath service, change **Settings → YouTube & Facebook → Broadcast title pattern** to `{church} · Sabbath Service · {date}`.
+
 ### Templates (your usual order)
 Build your usual service once: welcome, opening hymn, scripture reading, prayer, children's story, sermon, closing hymn and so on.
-1. Click **Templates**, name it (e.g. *Sabbath Divine Service*) and click **Save**.
+1. Click **Templates**, name it (e.g. *Worship Service*) and click **Save**.
 2. Click **☆** next to it to make it your **usual order**. **New → Our usual order** then starts from it each week.
 
 ---
@@ -373,14 +395,14 @@ Click **Save / open** above the order of service.
 - **Keep on this computer:** saves it in the **Recent** list.
 - **Open a file:** opens a .churchservice file. Click it, or drop the file on it. Songs and pictures the computer doesn't have are added. If a reading uses a Bible translation this computer doesn't have, it shows in your default Bible instead.
 - **Recent:** services you saved, plus earlier orders of service kept automatically. Open or delete them here.
-- **Print the order of service:** a simple bulletin with your church name and logo, each item (hymn numbers and verses, readings), and when the Sabbath ends. Print it, or save it as a PDF from the print window.
+- **Print the order of service:** a simple bulletin with your church name and logo, each item (hymn numbers and verses, readings). Print it, or save it as a PDF from the print window.
 
 ---
 
 ## 9. Videos, music and YouTube
 
 ### Videos and music files
-**+ Add → Video, music or YouTube → Add video or music…** and choose MP4, MOV or WebM videos (e.g. Mission Spotlight) or MP3/M4A music. The files stay on this computer.
+**+ Add → Video, music or YouTube → Add video or music…** and choose MP4, MOV or WebM videos (e.g. announcement or mission videos) or MP3/M4A music. The files stay on this computer.
 - A video fills the projector **and** the stream, with sound, while names and the ticker stay on top.
 - Use **Play**, **Pause** / **Resume**, **Stop** and **From the start**. While a video or music file plays, a **Pause** / **Resume** button also appears beside **Next** in the big buttons, so you can pause it from any tab. While paused, the stream keeps the last picture and goes quiet. To go to another place, drag or tap the bar under the player, or use **‹ 10 s** and **10 s ›**. You can also drag the bar before pressing Play, to start part-way through. The projector and the stream jump there together.
 - Under the player you can change the item's settings at any time, even after it was added or while it plays: **Repeat until stopped**, **Play the sound in the room too**, **Volume**, and for YouTube links **Start at**. They're saved in the order of service; turning Repeat on while a video plays takes effect straight away.
@@ -446,6 +468,6 @@ Paste a YouTube link in **+ Add → Video, music or YouTube** and click **Find**
   - your own recordings;
   - ministries' videos that allow rebroadcast;
   - songs your congregation sings live, under a CCLI Streaming Licence.
-- **Songs and choruses you import** (AY Sing, CCLI SongSelect downloads…) stay on your computers. Projecting and streaming songs still under copyright needs your church's CCLI licence (and the Streaming Licence online).
+- **Songs and choruses you import** (CCLI SongSelect downloads, your own hymnbook…) stay on your computers. Projecting and streaming songs still under copyright needs your church's CCLI licence (and the Streaming Licence online).
 - **Bibles:** KJV and BSB are built in; ASV, YLT and Darby can be downloaded. All are public domain. Copyrighted translations (NIV, NKJV, NRSV, ESV…) can't be included or downloaded. A church licensed to use one can import its own copy ([Bible translations](#bible-translations)); projecting and streaming it under that licence is the church's responsibility.
-- **ChurchStream** is an independent project made for Seventh-day Adventist churches. It is not an official product of the Seventh-day Adventist Church.
+- **ChurchStream** is an independent community project. It is not an official product of any church or denomination.

@@ -1,10 +1,10 @@
 # ChurchStream
 
-**Live streaming and worship projection, created for Seventh-day Adventist churches.**
+**Live streaming and worship projection for churches.**
 
-ChurchStream runs a whole Sabbath service from one calm screen. It projects hymns and Bible readings, streams to YouTube and Facebook, and puts names on screen. It's built for the small congregation with one laptop, one camera and a couple of screens, run by volunteers.
+ChurchStream runs a whole church service from one calm screen. It projects hymns and Bible readings, streams to YouTube and Facebook, and puts names on screen. It's built for the small congregation with one laptop, one camera and a couple of screens, run by volunteers.
 
-> ChurchStream is an independent, free and open-source community project. It was created for Seventh-day Adventist congregations but is not an official product of, or endorsed by, the General Conference of Seventh-day Adventists. Any church is welcome to use it.
+> ChurchStream is an independent, free and open-source community project, for any church. It is not an official product of any church or denomination. Seventh-day Adventist hymnals and Sabbath times are built in: see [Seventh-day Adventist churches](#seventh-day-adventist-churches).
 
 
 📖 **[User manual](public/manual.md)**: a step-by-step guide for volunteers. It's also built into the app: click **?** in the top bar, or open `/manual`.
@@ -17,7 +17,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 - **One computer** does everything: shows hymns, Bible readings and announcements on the screens, and streams the service to YouTube and Facebook at the same time.
 - **Made for volunteers:** a setup guide, one search box, a big Next button, and a simple mode that hides everything else.
 - **Runs from phones and tablets** on the church Wi-Fi: as a remote clicker, a stage screen for musicians, or the full control panel.
-- **Works offline** during the service: the hymnals and Bibles are stored on the computer. Internet is only needed to stream.
+- **Works offline** during the service: songs and Bibles are stored on the computer. Internet is only needed to stream.
 - **Light on resources:** one small program plus FFmpeg. There's no OBS, and nothing else to install.
 
 ### 🔴 Live streaming
@@ -40,7 +40,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 | Mic level and lip-sync | Adjust the microphone, and line the sound up with the picture. |
 | Safety checks | Before going live it checks the camera, sound and stream keys. It warns when there's no sound or the connection is struggling. |
 | Hardware encoding | Uses the computer's built-in video encoder where available (Intel, NVIDIA, AMD or Apple), so the laptop stays cool. |
-| Broadcast title | Filled in from a pattern, e.g. `{church} · Sabbath Service · {date} · {sermon}`, ready to copy into YouTube and Facebook. |
+| Broadcast title | Filled in from a pattern, e.g. `{church} · Worship Service · {date} · {sermon}`, ready to copy into YouTube and Facebook. |
 
 ### 📺 Projection
 
@@ -59,17 +59,15 @@ ChurchStream runs your church's projector and live stream from one simple contro
 
 | Feature | What it does |
 | --- | --- |
-| Both Adventist hymnals | *Seventh-day Adventist Hymnal* (1985, 695 hymns) and *Church Hymnal* (1941, 703 hymns; 694 have lyrics in the source data). One click to download each onto your computer. |
-| Hymn numbers | Type `100` for your default hymnal, `ch 100`, `sda 100` or `ay 25` (Advent Youth Sing) to pick the book, or search by title or any line of the words. |
-| Sung in order | Refrains are placed after every verse, so the operator just presses Next. Your edits to a hymn are kept when the hymnal is updated. |
+| Hymn numbers | Import your church's numbered hymnbook, then type `100`, or search by title or any line of the words. |
+| Sung in order | Refrains are placed after every verse, so the operator just presses Next. Your edits to a hymn are kept when it is imported again. |
 | Choose the verses | Sing only some verses, e.g. 1, 2 and 4. Refrains come and go with their verse. |
-| Your own songs | Paste the words of any song or chorus, or **Import songs…** in bulk (text, Word, SongSelect, OpenLyrics, ChordPro, CSV). Import your own copy of **AY Sing**. Carry songs between laptops as a `.churchsongs` file. |
+| Your own songs | Paste the words of any song or chorus, or **Import songs…** in bulk (text, Word, SongSelect, OpenLyrics, ChordPro, CSV). Carry songs between laptops as a `.churchsongs` file. |
 | Bible | One verse per screen (or as many as fit). KJV and BSB built in, all 66 books offline; ASV, YLT and Darby downloadable. **Import a Bible file** your church is licensed to use (NRSV, NIV…: JSON, Zefania, OSIS or USFX), kept on that computer only. Type references naturally: `John 3:16`, `jn 3:16-18`, `Ps 23`, `1 Cor 13:4-7`, `Rom 8:28-9:2`. |
 | Responsive readings | Built from any Bible passage: Leader and Congregation take turns, and All read the last verse. The congregation's words show in gold. |
 | PowerPoint slides | Add the pastor's PowerPoint file directly (PowerPoint on the computer opens it, so it looks the same), or a PDF or pictures. Step through the slides like any other item. |
 | Announcements | Text slides that can change by themselves every few seconds, on a loop. |
 | Countdown | Counts down to the start of the service, with announcements changing underneath, on the screens and the stream. |
-| Sunset and Sabbath times | Worked out for your church's location, with no internet needed. A reminder in the top bar, a ready-made *Sunset times* slide, and placeholders for any slide or the ticker: `{sunset}`, `{sabbath-begins}`, `{sabbath-ends}`, `{next-sabbath-begins}`. |
 
 ### 📋 Order of service and sharing
 
@@ -88,7 +86,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 
 | Feature | What it does |
 | --- | --- |
-| Setup guide | First-run steps: church name and location, camera and sound, projector, stream keys, and hymnals. No settings files. |
+| Setup guide | First-run steps: church name, camera and sound, projector, stream keys, and songs. No settings files. |
 | One search box | Hymn numbers, song titles, words and Bible references, all in one place. |
 | Big Next button | Also works with the arrow keys, Space or a presentation clicker. |
 | Volunteer mode | A simple screen with settings, stream setup and editing hidden, so nothing changes by accident. Press and hold for 2 seconds to leave. |
@@ -103,7 +101,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 
 | Feature | What it does |
 | --- | --- |
-| Videos | Mission Spotlight, special music and other MP4, MOV or WebM videos play full screen on the projector **and** into the live stream with sound, without interrupting it. |
+| Videos | Announcement videos, special music and other MP4, MOV or WebM videos play full screen on the projector **and** into the live stream with sound, without interrupting it. |
 | Video controls | Play, Stop, From the start, volume, and repeat until stopped. |
 | Background music | Quiet MP3 or M4A tracks loop before and after the service, on the stream and through the room speakers. They step aside while a video plays. |
 | Play from YouTube | Paste a link to play a YouTube video on the projector, or use a video or playlist as background music. Needs internet during the service. |
@@ -136,11 +134,11 @@ Downloads are on the [Releases page](../../releases).
    - Used the zip before? The installer can bring that folder's settings along.
 3. Start **ChurchStream**. If Windows Firewall asks, allow **Private networks** so a tablet can connect.
 4. Your browser opens the **setup wizard**:
-   1. Church name (and its location, for sunset times)
+   1. Church name
    2. Camera and microphone, with a live preview and sound meter
    3. Projector screen
    4. YouTube and Facebook stream keys
-   5. Hymnal downloads
+   5. Songs and hymns
 
 Settings, songs, Bibles and recordings live in `ChurchStream-data\` in your user folder, so reinstalling or uninstalling keeps them.
 
@@ -173,7 +171,7 @@ On a Mac:
 - **Projector:** install the free **Google Chrome** to get an automatic full-screen projector window. Without it, the projector page opens in Safari: drag it to the projector and press **Control-Command-F**.
 - **Sleep:** ChurchStream keeps the Mac awake while it's running. Plug the laptop in.
 
-## A Sabbath with ChurchStream
+## A service with ChurchStream
 
 | When | What to do |
 |---|---|
@@ -261,16 +259,22 @@ Test your upload at [fast.com](https://fast.com) (“Show more info”). If you 
 
 Keys are stored only on this computer and are never shown in full again.
 
-## Hymnals, songs & Bibles
+## Seventh-day Adventist churches
 
-- **Hymnals:** Settings → *Hymnals & songs* → **Download**.
-  - *Seventh-day Adventist Hymnal* (1985), 695 hymns, from [joshpetit/sda-hymnal](https://github.com/joshpetit/sda-hymnal).
-  - *Church Hymnal* (1941), from [adventhymnals/church-hymnal-csycms](https://github.com/adventhymnals/church-hymnal-csycms). This adds 694 hymns; the source has 9 hymns without lyrics.
-- **Choosing a hymnal:** typing just a number opens it from your default hymnal. `sdah 100` or `ch 100` picks the hymnal.
-- **Edited hymns are kept** when you update a hymnal.
+Hymn books are in **Settings → Hymnals & songs**, and the location for Sabbath times in **Settings → General**:
+
+- **Hymnals**, one click to download each: *Seventh-day Adventist Hymnal* (1985), 695 hymns, from [joshpetit/sda-hymnal](https://github.com/joshpetit/sda-hymnal); and *Church Hymnal* (1941), from [adventhymnals/church-hymnal-csycms](https://github.com/adventhymnals/church-hymnal-csycms) (694 hymns; the source has 9 without lyrics).
+- **Hymn numbers:** `100` opens your default hymnal; `sda 100`, `ch 100` or `ay 25` picks the book.
+- **Advent Youth Sing:** import your church's own copy (ChurchStream doesn't include it).
+- **Sunset and Sabbath times** for your church's location, with no internet needed: a reminder in the top bar, a *Sunset times* slide, and `{sunset}`, `{sabbath-begins}`, `{sabbath-ends}` and `{next-sabbath-begins}` in any slide or the ticker.
+
+ChurchStream is not an official product of, or endorsed by, the General Conference of Seventh-day Adventists.
+
+## Hymns, songs & Bibles
+
 - **Copyright:** many hymns are public domain, but some are not. Projecting or streaming copyrighted hymns needs your church's **CCLI** licence (Church Copyright License, plus the Streaming License for online use). Hymn texts are therefore **downloaded on your computer** and are not shipped with the app.
 - **Your own songs:** search for the title and choose **Create a song**, or click **Edit** on any song. Paste the lyrics; a blank line starts a new slide, and `[Chorus]`-style labels are optional. Songs are plain `.txt` files in `ChurchStream-data\songs`.
-- **Import songs:** Settings → Hymnals & songs → **Import songs…** reads ChurchStream `.churchsongs` files, text or Word files (one song, or a numbered list), CCLI SongSelect, OpenLyrics, ChordPro and CSV. Choose a songbook (e.g. **Advent Youth Sing**, then `ay 25` finds song 25) or "My own songs". **Save to a file…** makes a `.churchsongs` file to copy to another laptop. ChurchStream doesn't include AY Sing; import your church's own copy.
+- **Import songs:** Settings → Hymnals & songs → **Import songs…** reads ChurchStream `.churchsongs` files, text or Word files (one song, or a numbered list), CCLI SongSelect, OpenLyrics, ChordPro and CSV. Numbered hymns keep their numbers, so typing `25` finds hymn 25. **Save to a file…** makes a `.churchsongs` file to copy to another laptop.
 - **Bibles:** KJV and the modern-English **BSB** (Berean Standard Bible) are included. Both are public domain. ASV, YLT and Darby can be downloaded in Settings → Bible.
   - Copyrighted translations (NIV, NKJV, NRSV, ESV…) can't be included or downloaded. A church licensed to use one can bring its own copy: **Settings → Bible → Import a Bible file…** reads JSON (scrollmapper, thiagobodruk or ChurchStream format) and Zefania, OSIS or USFX XML, asks for the name and short name, and needs you to confirm the licence. The text stays on that computer only; saved services carry just the references.
 
@@ -335,7 +339,7 @@ Node server (no deps) ── SSE ──► control panel (Preact + htm, 13 KB) �
 
 ### Contributing
 
-Issues and pull requests are welcome, especially from churches using ChurchStream on Sabbath. Please run `npm test` before sending changes. If you change the control panel, include before/after screenshots.
+Issues and pull requests are welcome, especially from churches using ChurchStream each week. Please run `npm test` before sending changes. If you change the control panel, include before/after screenshots.
 
 ### Credits
 

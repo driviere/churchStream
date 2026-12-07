@@ -78,3 +78,40 @@ test('stream picture: a late, older slide picture never replaces a newer one', (
   assert.equal(fs.readFileSync(app.programFile)[2], 2);
   assert.equal(app.saveProgramImage(jpg(3), 'slide 3', 3000), true);
 });
+
+test('server: a pasted reading is kept in the service, templates and service files', { timeout: 30000 }, async () => {
+  const port = 19000 + Math.floor(Math.random() * 1000);
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js'), '--port', String(port)],
+    { env: { ...process.env, CHURCHSTREAM_DATA: tmp(), CHURCHSTREAM_NO_BROWSER: '1', CHURCHSTREAM_NO_MEDIA: '1' }, stdio: 'ignore' });
+  const base = `http://127.0.0.1:${port}`;
+  const post = async (p, body, raw) => (await fetch(base + p, { method: 'POST', headers: { 'content-type': raw ? 'application/octet-stream' : 'application/json' }, body: raw ? body : JSON.stringify(body) })).json();
+  try {
+    for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/state')).ok) break; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 100)); }
+    const r = await post('/api/bible/paste', { ref: 'John 3:16-17', abbrev: 'NRSV', text: '16 Placeholder one. 17 Placeholder two.' });
+    assert.equal(r.slides.length, 2);
+    const item = { kind: 'bible', title: r.title, subtitle: r.translation, ref: r.title, translation: 'nrsv', pasted: r.pasted };
+    const open = async () => {
+      const state = await (await fetch(base + '/api/state')).json();
+      return post('/api/plan/open', { uid: state.plan.items[0].uid });
+    };
+    const check = async () => {
+      const it = await open();
+      assert.equal(it.subtitle, 'NRSV');
+      assert.deepEqual(it.slides.map((s) => s.text), ['Placeholder one.', 'Placeholder two.']);
+      assert.equal(it.slides[0].ref, 'John 3:16 NRSV');
+    };
+    await post('/api/plan', { items: [item] });
+    await check();
+    const file = Buffer.from(await (await fetch(base + '/api/service/export?name=x')).arrayBuffer());
+    const templates = await post('/api/templates', { name: 'T' });
+    await post('/api/plan', { items: [] });
+    await post('/api/plan', { items: templates[0].items });
+    await check();
+    await post('/api/plan', { items: [] });
+    const opened = await post('/api/service/import', file, true);
+    assert.deepEqual(opened.bibles, []);
+    await check();
+    const live = await post('/api/live', { item: await open() });
+    assert.equal(live.item.pasted.length, 2);
+  } finally { srv.kill(); }
+});

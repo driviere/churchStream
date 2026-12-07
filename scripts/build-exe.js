@@ -355,7 +355,7 @@ const README_MAC = `ChurchStream for Mac
 ====================
 
 Live streaming to YouTube and Facebook, hymns, Bible readings and lower thirds for
-Seventh-day Adventist churches. Everything runs on this one Mac.
+small churches. Everything runs on this one Mac.
 
 Getting started
 ---------------
@@ -374,8 +374,8 @@ Getting started
    devices on your local network), click Allow, so phones, tablets and network
    cameras can connect.
 
-Every Sabbath
--------------
+Every week
+----------
 - Double-click ChurchStream.app. The control panel opens in your browser.
 - Closed the browser tab? Click ChurchStream in the Dock to open it again.
 - To stop everything: ChurchStream → Quit in the menu bar, or Control-click its Dock
@@ -425,8 +425,8 @@ Getting started
    If Windows Firewall asks, allow access on Private networks so tablets can connect.
 3. Your web browser opens the setup page. Follow the steps.
 
-Every Sabbath
--------------
+Every week
+----------
 - Double-click ChurchStream.exe. The control panel opens in your browser.
 - Close the black ChurchStream window to stop everything.
 

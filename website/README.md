@@ -5,8 +5,9 @@ Everything served is in `public/`; `firebase.json` at the repository root points
 
 - **App downloads** link to `github.com/driviere/churchStream/releases/latest/download/<file>`, so a new
   GitHub release shows up by itself. `app.js` reads the version and file sizes from the GitHub API.
+- **The Adventist section** (`#adventist`) holds everything denominational: songbooks and the church logo.
 - **Songbooks** link to the `.churchsongs` files at the root of `main`.
-- **Church media** is written into `index.html` from `public/media/media.json` by `build-media.js`, which runs
+- **Church media** (inside that section) is written into `index.html` from `public/media/media.json` by `build-media.js`, which runs
   before every `firebase deploy`. To add media, put the file under
   `public/media/` and add an entry to a group's `items` (or a new group):
 

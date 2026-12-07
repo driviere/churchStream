@@ -313,6 +313,18 @@ test('Import songs: .churchsongs round trip and AY numbers', () => {
   assert.equal(r.songs[1].sections[0].label, 'Chorus');
 });
 
+test('Import songs: a numbered hymnbook of your own is found by number', () => {
+  const { App, hymnLabel } = require('../lib/app');
+  const app = Object.create(App.prototype);
+  Object.assign(app, { songs: new SongLibrary(tmp()), changed() {} });
+  const book = ['1. First Hymn', 'Words of one', '', '2. Second Hymn', 'Words of two', '', '3. Third Hymn', 'Words of three'].join('\n');
+  assert.equal(app.importSongFile('hymnbook.txt', Buffer.from(book), { book: 'own' }).added, 3);
+  const found = app.songs.search('2', { defaultHymnal: 'SDAH' })[0];
+  assert.equal(found.title, 'Second Hymn');
+  assert.equal(hymnLabel(found), 'Hymn 2');
+  assert.equal(app.importSongFile('hymnbook.txt', Buffer.from(book), { book: 'own' }).replaced, 3);
+});
+
 // PowerPoint → PDF with the office software on the computer.
 test('PowerPoint files: converters and scripts', () => {
   const office = require('../lib/office');
@@ -406,4 +418,30 @@ test('Projector screen: second display, or the background when there is none', (
   // Displays can't be listed (Linux): the saved position, as before.
   assert.deepEqual(pickScreen([], { x: 1920, y: 0 }), { monitor: { x: 1920, y: 0 }, background: false });
   assert.deepEqual(pickScreen([], {}), { monitor: null, background: false });
+});
+
+test('pasted reading: verse numbers, one verse per line, mistakes', () => {
+  const { parsePasted, pastedSlides } = require('../lib/bible');
+  const words = (r) => r.pasted.map((v) => `${v.c}:${v.n} ${v.text}`);
+  // Numbers stuck to the words, footnote marks, a heading, and a figure that is not a verse number.
+  const a = parsePasted('John 3:16-18', 'nrsv', 'A heading\n16 First[a] words 46,500 strong. 17Second words, 3 days. ¹⁸ Third words.');
+  assert.equal(a.translation, 'NRSV');
+  assert.equal(a.title, 'John 3:16–18');
+  assert.deepEqual(words(a), ['3:16 First words 46,500 strong.', '3:17 Second words, 3 days.', '3:18 Third words.']);
+  // First number left off; chapter number printed in place of verse 1; no numbers at all.
+  assert.deepEqual(words(parsePasted('John 3:16-17', 'NRSV', 'First words. 17 Second words.')), ['3:16 First words.', '3:17 Second words.']);
+  assert.deepEqual(words(parsePasted('Ps 23', 'NRSV', '23 First words. 2 Second words.')), ['23:1 First words.', '23:2 Second words.']);
+  assert.deepEqual(words(parsePasted('John 3:16', 'NRSV', 'Only words.')), ['3:16 Only words.']);
+  assert.deepEqual(words(parsePasted('John 3:16-17', 'NRSV', 'First line.\nSecond line.')), ['3:16 First line.', '3:17 Second line.']);
+  assert.deepEqual(words(parsePasted('Rom 8:38-9:2', 'NRSV', '38 a 39 b 9 c 2 d')), ['8:38 a', '8:39 b', '9:1 c', '9:2 d']);
+  // Refused rather than guessed.
+  assert.match(parsePasted('John 3:16-18', 'NRSV', '16 a 17 b').error, /stop at verse 17/);
+  assert.match(parsePasted('John 3:16-18', 'NRSV', 'one lump of words').error, /verse number/);
+  assert.ok(parsePasted('amazing grace', 'NRSV', 'x').error);
+  assert.ok(parsePasted('John 3:16', '', 'x').error);
+  assert.ok(parsePasted('John 3:16', 'NRSV', '  ').error);
+  const one = pastedSlides(a.title, a.translation, a.pasted, { versesPerSlide: 1 });
+  assert.equal(one.length, 3);
+  assert.equal(one[0].ref, 'John 3:16 NRSV');
+  assert.equal(pastedSlides(a.title, a.translation, a.pasted, { versesPerSlide: 0 })[0].ref, 'John 3:16–18 NRSV');
 });

@@ -363,7 +363,7 @@ function AddMenu({ items }) {
     // The order-of-service strip scrolls (and clips), so place the menu on the page itself.
     const r = e.currentTarget.getBoundingClientRect();
     const w = 290;
-    setPos({ left: Math.max(8, Math.min(r.left, innerWidth - w - 8)), bottom: innerHeight - r.top + 8, width: w });
+    setPos({ left: Math.max(8, Math.min(r.left, innerWidth - w - 8)), bottom: innerHeight - r.top + 8, width: w, max: r.top - 16 });
     setOpen(true);
   };
   useEffect(() => {
@@ -375,7 +375,7 @@ function AddMenu({ items }) {
   }, [open]);
   return html`<div class="add-menu" ref=${ref}>
     <button class="plan-add" aria-haspopup="menu" aria-expanded=${open} onClick=${toggle}>${icons.plus()} Add</button>
-    ${open && pos && html`<div class="menu" role="menu" style=${`left:${pos.left}px;bottom:${pos.bottom}px;width:${pos.width}px`}>${items.map(([t, d, fn]) => html`
+    ${open && pos && html`<div class="menu" role="menu" style=${`left:${pos.left}px;bottom:${pos.bottom}px;width:${pos.width}px;max-height:${pos.max}px;overflow-y:auto`}>${items.map(([t, d, fn]) => html`
       <button role="menuitem" onClick=${() => { setOpen(false); fn(); }}><b>${t}</b><span>${d}</span></button>`)}</div>`}
   </div>`;
 }
@@ -392,7 +392,7 @@ const kindLabel = (it) => {
   return m ? `${m[1] === 'Church Hymnal' ? 'CH' : 'HYMN'} ${m[2]}` : 'SONG';
 };
 
-function Plan({ s, locked, selectedKey, onOpen, onEdit, onNewSong, onNewText, onNewCountdown, onNewSlides, onNewMedia, onNewSunset, onNewResponsive, onTemplates, onServices, onNewService }) {
+function Plan({ s, locked, selectedKey, onOpen, onEdit, onNewSong, onNewText, onNewCountdown, onNewSlides, onNewMedia, onNewSunset, onNewResponsive, onNewPasted, onTemplates, onServices, onNewService }) {
   const items = s.plan.items;
   const live = s.live;
   const liveAt = live ? items.findIndex((x) => x.uid === live.item.key) : -1;
@@ -488,10 +488,12 @@ function Plan({ s, locked, selectedKey, onOpen, onEdit, onNewSong, onNewText, on
           ['Song or chorus', 'Type or paste the words; kept in your song library', onNewSong],
           ['Text or announcements', 'Words you type; can change by themselves', onNewText],
           ['Responsive reading', 'Leader and congregation take turns', onNewResponsive],
+          ['Paste a reading', 'A translation you don’t have installed, e.g. NRSV', onNewPasted],
           ['Slides', 'PowerPoint, PDF or pictures', onNewSlides],
           ['Countdown', 'Before the service, with announcements', onNewCountdown],
-          ['Sunset times', 'When this Sabbath ends and the next begins', onNewSunset],
-          ...(onNewMedia ? [['Video, music or YouTube', 'Mission Spotlight, special music, a YouTube link', onNewMedia]] : []),
+          // Sunset times needs the church's location (Settings → General).
+          ...(s.sabbath ? [['Sunset times', 'When this Sabbath ends and the next begins', onNewSunset]] : []),
+          ...(onNewMedia ? [['Video, music or YouTube', 'Announcement videos, special music, a YouTube link', onNewMedia]] : []),
         ]} />
       </li>
     </ul>
@@ -696,7 +698,7 @@ function Aside({ s, onGoLive, onStop, active }) {
 // dialogs
 function broadcastTitle(cfg, sermon) {
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  return String(cfg.broadcastTitle || '{church} · Sabbath Service · {date}')
+  return String(cfg.broadcastTitle || '{church} · Worship Service · {date}')
     .replace(/\{church\}/g, cfg.churchName || 'Our Church').replace(/\{date\}/g, date).replace(/\{sermon\}/g, sermon || '')
     .replace(/\s*[·|-]\s*$/, '').replace(/\s+/g, ' ').trim();
 }
@@ -917,7 +919,7 @@ function TextEditor({ onClose, onAdd, onShow, initial, onSave, preset }) {
     <div class="field"><label class="label">Name (shown in the order of service)</label><input class="input" value=${title} placeholder="e.g. Announcements" onInput=${(e) => setTitle(e.target.value)} /></div>
     <label class="label">Text</label>
     <textarea class="textarea" style="min-height:220px" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'Welcome to our service!\n\nA blank line starts a new slide.'} autofocus=${editing}></textarea>
-    <div class="hint">${slides.length} slide${slides.length === 1 ? '' : 's'} · a blank line starts a new slide · sunset times: <kbd>{sunset}</kbd> <kbd>{sabbath-begins}</kbd> <kbd>{sabbath-ends}</kbd> <kbd>{next-sabbath-begins}</kbd></div>
+    <div class="hint">${slides.length} slide${slides.length === 1 ? '' : 's'} · a blank line starts a new slide${SAB && html` · sunset times: <kbd>{sunset}</kbd> <kbd>{sabbath-begins}</kbd> <kbd>{sabbath-ends}</kbd> <kbd>{next-sabbath-begins}</kbd>`}</div>
     ${/\{(sunset|sabbath-|next-sabbath)/.test(text) && html`<div class="note" style="margin-top:8px;white-space:pre-line">${!SAB ? 'Set your church’s location in Settings → General so ChurchStream can work out sunset times.' : fillSabbath(slides.map((x) => x.text).join('\n\n'), SAB)}</div>`}
     <div class="field" style="margin-top:14px"><label class="label">Change slides automatically (loops — good for announcements)</label>
       <select class="select" value=${auto} onChange=${(e) => setAuto(+e.target.value)}>${AUTO_CHOICES.map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></div>
@@ -991,6 +993,53 @@ function ResponsiveEditor({ onClose, onAdd, onShow, initial, onSave }) {
   </${Modal}>`;
 }
 
+// A reading typed or pasted in, for a translation that isn't installed (e.g. NRSV).
+const pastedText = (verses) => (verses || []).map((v) => `${v.n} ${v.text}`).join('\n');
+
+function PasteReading({ onClose, onAdd, onShow, initial, onSave }) {
+  const editing = !!(initial && onSave);
+  const [ref, setRef] = useState(editing ? initial.ref || initial.title : '');
+  const [abbrev, setAbbrev] = useState(editing ? String(initial.translation || initial.subtitle || '').toUpperCase() : 'NRSV');
+  const [text, setText] = useState(editing ? pastedText(initial.pasted) : '');
+  const [found, setFound] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setFound(null);
+    setError('');
+    if (!ref.trim() || !text.trim()) return undefined;
+    let gone = false;
+    const t = setTimeout(() => api('/api/bible/paste', { ref: ref.trim(), abbrev, text })
+      .then((r) => { if (gone) return; if (r.error) setError(r.error); else setFound(r); })
+      .catch((err) => { if (!gone) setError(err.message); }), 250);
+    return () => { gone = true; clearTimeout(t); };
+  }, [ref, abbrev, text]);
+  const reading = () => ({ title: found.title, subtitle: found.translation, ref: found.title, translation: found.translation.toLowerCase(), pasted: found.pasted, slides: found.slides });
+  const item = () => ({ key: 'bible:pasted:' + Date.now(), kind: 'bible', ...reading() });
+  const footer = editing
+    ? html`<button class="btn" onClick=${onClose}>Cancel</button>
+      <button class="btn primary" disabled=${busy || !found} onClick=${async () => { setBusy(true); await onSave(reading()); onClose(); }}>Save changes</button>`
+    : html`<button class="btn" disabled=${!found} onClick=${() => { onAdd(item()); onClose(); }}>Add to service</button>
+      <button class="btn primary" disabled=${!found} onClick=${() => { onShow(item()); onClose(); }}>Show now</button>`;
+  const dirty = useChanged(ref, abbrev, text);
+  return html`<${Modal} wide dirty=${dirty && !busy} title=${editing ? 'Edit pasted reading' : 'Paste a reading'} onClose=${onClose} footer=${footer}>
+    <div class="editor">
+      <div>
+        <div class="two" style="gap:10px">
+          <div class="field"><label class="label" for="pr-ref">Passage</label><input id="pr-ref" class="input" value=${ref} placeholder="e.g. John 3:16-18" onInput=${(e) => setRef(e.target.value)} autofocus /></div>
+          <div class="field"><label class="label" for="pr-abbrev">Translation</label><input id="pr-abbrev" class="input" value=${abbrev} maxlength="12" onInput=${(e) => setAbbrev(e.target.value)} /></div>
+        </div>
+        <label class="label" for="pr-text">Words</label>
+        <textarea id="pr-text" class="textarea" style="min-height:240px" value=${text} onInput=${(e) => setText(e.target.value)} placeholder="Paste or type the reading here, with the verse numbers."></textarea>
+        <div class="hint" role="status">${error || (found ? `${found.title} · ${found.translation} · ${found.pasted.length} verse${found.pasted.length === 1 ? '' : 's'}` : 'Keep the verse numbers, or put each verse on its own line.')}</div>
+        <div class="hint">Copyrighted translations have limits on how much may be quoted. Check that your church’s use is allowed.</div>
+      </div>
+      <div><label class="label">Preview</label>
+        <div class="preview-list">${(found ? found.slides : []).map((sl, i) => html`<div key=${i}><div class="lbl">${sl.ref}</div><${Screen} slide=${sl} kind="bible" /></div>`)}</div></div>
+    </div>
+  </${Modal}>`;
+}
+
 // Countdown before the service, with optional announcements rotating underneath.
 function CountdownEditor({ onClose, onAdd, onShow, initial, onSave }) {
   const editing = !!(initial && onSave);
@@ -1025,7 +1074,7 @@ function CountdownEditor({ onClose, onAdd, onShow, initial, onSave }) {
           <div class="field"><label class="label">When it reaches zero</label><input class="input" value=${endText} onInput=${(e) => setEndText(e.target.value)} /></div>
         </div>
         <label class="label">Announcements under the timer (optional — a blank line starts the next one)</label>
-        <textarea class="textarea" style="min-height:150px" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'Potluck lunch after the service\n\nPrayer meeting Wednesday 7 pm\n\nPathfinders meet Sunday at 10'}></textarea>
+        <textarea class="textarea" style="min-height:150px" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'Potluck lunch after the service\n\nPrayer meeting Wednesday 7 pm\n\nYouth group meets Friday at 6'}></textarea>
         ${slides.length > 1 && html`<div class="field" style="margin-top:10px"><label class="label">Change announcement</label>
           <select class="select" value=${auto} onChange=${(e) => setAuto(+e.target.value)}>${AUTO_CHOICES.filter(([v]) => v).map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></div>`}
         <div class="field" style="margin-top:10px"><label class="label">Name in the order of service</label><input class="input" value=${title} onInput=${(e) => setTitle(e.target.value)} /></div>
@@ -1509,7 +1558,7 @@ function BibleEditor({ s, initial, onClose, onSave }) {
 // Save the order of service as a reusable template, or start from one.
 function TemplatesDialog({ s, onClose }) {
   const [list, setList] = useState(null);
-  const [name, setName] = useState('Sabbath Divine Service');
+  const [name, setName] = useState(s.config.defaultTemplate || 'Worship Service');
   useEffect(() => { get('/api/templates').then(setList).catch(fail); }, []);
   const saveIt = async () => { try { setList(await api('/api/templates', { name, items: s.plan.items })); toast('Template saved'); } catch (err) { fail(err); } };
   const load = async (t) => {
@@ -1614,7 +1663,7 @@ function ServicesDialog({ s, onClose }) {
     get('/api/service/info').then((d) => { setInfo(d); }).catch(() => {});
     loadRecent();
     const d = new Date();
-    setName('Sabbath ' + d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }));
+    setName((s.sabbath ? 'Sabbath ' : 'Service ') + d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }));
   }, []);
   const download = () => {
     const a = document.createElement('a');
@@ -1870,7 +1919,7 @@ function ControlView({ s }) {
   // The server may split slides that are too full for the screens; show its version.
   const show = (it, index = 0) => api('/api/live', { item: it, index }).then((d) => { setSelected(d && d.item ? { ...it, ...d.item, songId: it.songId, ref: it.ref, translation: it.translation } : it); }).catch(fail);
   const addToPlan = (it) => {
-    const entry = { kind: it.kind, title: it.title, subtitle: it.subtitle, songId: it.songId, ref: it.ref, translation: it.translation, count: it.slides.length,
+    const entry = { kind: it.kind, title: it.title, subtitle: it.subtitle, songId: it.songId, ref: it.ref, translation: it.translation, pasted: it.pasted, count: it.slides.length,
       slides: it.kind === 'text' || it.kind === 'countdown' || it.kind === 'images' ? it.slides : undefined, autoAdvance: it.autoAdvance, countdown: it.countdown, media: it.media };
     return api('/api/plan', { items: [...s.plan.items, entry] }).then((d) => { toast(`Added “${it.title}”`); return d; }).catch(fail);
   };
@@ -1922,7 +1971,7 @@ function ControlView({ s }) {
     if (it.kind === 'countdown') return setDialog({ type: 'countdown', item: it });
     if (it.kind === 'images') return setDialog({ type: 'slides', item: it });
     if (it.kind === 'media') return setDialog({ type: 'media-edit', item: it });
-    if (it.kind === 'bible') return setDialog({ type: 'bible', item: it });
+    if (it.kind === 'bible') return setDialog({ type: it.pasted ? 'pasted' : 'bible', item: it });
   };
   const editPlan = (uid) => api('/api/plan/open', { uid }).then((it) => { setSelected(it); setTab('slides'); editItem(it); }).catch(fail);
   // Text items live inside the order of service, so editing saves the plan (and refreshes the
@@ -2011,7 +2060,7 @@ function ControlView({ s }) {
     <div class="bottom">
       <${Plan} s=${s} locked=${vol} selectedKey=${item && item.key} onOpen=${openPlan} onEdit=${editPlan} onNewSong=${() => setDialog({ type: 'song', song: {}, addToService: true })} onNewText=${() => setDialog({ type: 'text' })}
         onNewCountdown=${() => setDialog({ type: 'countdown' })} onNewSlides=${() => setDialog({ type: 'slides' })} onNewMedia=${() => setDialog({ type: 'media' })}
-        onNewResponsive=${() => setDialog({ type: 'responsive' })}
+        onNewResponsive=${() => setDialog({ type: 'responsive' })} onNewPasted=${() => setDialog({ type: 'pasted' })}
         onNewSunset=${() => setDialog({ type: 'text', preset: { title: 'Sunset times', text: 'This Sabbath ends at sunset\n{sabbath-ends}\n\nNext Sabbath begins\n{next-sabbath-begins}' } })} onTemplates=${() => setDialog({ type: 'templates' })}
         onServices=${() => setDialog({ type: 'services' })} onNewService=${() => setDialog({ type: 'newservice' })} />
       <div class=${'controls' + (media ? ' has-media' : '')}>
@@ -2038,6 +2087,8 @@ function ControlView({ s }) {
       initial=${dialog.item} onSave=${dialog.item ? (title, slides, auto) => saveText(dialog.item.key, title, slides, auto) : null} />`}
     ${dialog && dialog.type === 'responsive' && html`<${ResponsiveEditor} onClose=${() => setDialog(null)} onAdd=${addToPlan} onShow=${(it) => show(it)}
       initial=${dialog.item} onSave=${dialog.item ? (title, slides) => saveText(dialog.item.key, title, slides, 0) : null} />`}
+    ${dialog && dialog.type === 'pasted' && html`<${PasteReading} onClose=${() => setDialog(null)} onAdd=${addToPlan} onShow=${(it) => show(it)}
+      initial=${dialog.item} onSave=${dialog.item ? (edited) => saveBible(dialog.item.key, edited) : null} />`}
     ${dialog && dialog.type === 'countdown' && html`<${CountdownEditor} onClose=${() => setDialog(null)} onAdd=${addToPlan} onShow=${(it) => show(it)}
       initial=${dialog.item} onSave=${dialog.item ? (it) => saveCountdown(dialog.item.key, it) : null} />`}
     ${dialog && dialog.type === 'templates' && html`<${TemplatesDialog} s=${s} onClose=${() => setDialog(null)} />`}
@@ -2161,13 +2212,13 @@ function LocationField({ s }) {
     ? navigator.geolocation.getCurrentPosition((p) => { const a = p.coords.latitude.toFixed(4); const b = p.coords.longitude.toFixed(4); setLat(a); setLng(b); saveLoc(a, b); },
       () => fail(new Error('This computer could not find its location. Paste the coordinates from Google Maps instead.')), { timeout: 15000 })
     : fail(new Error('Location is not available here.'));
-  return html`<div class="field"><label class="label">Church location (for sunset and Sabbath times)</label>
+  return html`<div class="field"><label class="label">Church location (optional, for sunset and Sabbath times)</label>
     <div class="key-row">
       <input class="input" inputmode="decimal" placeholder="Latitude, e.g. 10.6596" value=${lat} onInput=${(e) => { if (!paste(e.target.value)) setLat(e.target.value); }} onBlur=${() => saveLoc()} />
       <input class="input" inputmode="decimal" placeholder="Longitude, e.g. -61.5019" value=${lng} onInput=${(e) => { if (!paste(e.target.value)) setLng(e.target.value); }} onBlur=${() => saveLoc()} />
       <button class="btn" onClick=${locate}>Use this computer’s location</button>
     </div>
-    <div class="hint">In Google Maps, right-click your church and click the numbers at the top to copy them, then paste here. ${s.sabbath ? html`<b>${s.sabbath.label}</b> · this Sabbath: ${s.sabbath.tokens['sabbath-begins']} → ${s.sabbath.tokens['sabbath-ends']}` : ''}</div></div>`;
+    <div class="hint">Only needed if your church keeps the Sabbath: it adds sunset times to the top bar, the + Add menu and the printed order of service. In Google Maps, right-click your church and click the numbers at the top to copy them, then paste here. ${s.sabbath ? html`<b>${s.sabbath.label}</b> · this Sabbath: ${s.sabbath.tokens['sabbath-begins']} → ${s.sabbath.tokens['sabbath-ends']}` : ''}</div></div>`;
 }
 
 // Sound for online viewers: clean-up, microphone level and lip-sync delay.
@@ -2409,39 +2460,47 @@ function SectionSongs({ s }) {
   const counts = s.library.songs;
   const task = s.task;
   const busy = task && task.running;
-  const hymnals = [
+  const imp = useSongImport();
+  const downloads = [
     ['SDAH', 'Seventh-day Adventist Hymnal', '1985 · 695 hymns'],
     ['CH1941', 'Church Hymnal', '1941 · 703 hymns'],
   ];
-  const [def, setDef] = useState(s.config.hymnal.default);
+  const installed = BOOKS.filter(([id]) => id !== 'own' && counts[id]);
+  const def = counts[s.config.hymnal.default] ? s.config.hymnal.default : (installed[0] || [''])[0];
   return html`<div>
+    <label class="label">Hymn books</label>
     <div class="choices">
-      ${hymnals.map(([id, name, info]) => html`<div class="choice" style="cursor:default">
+      ${downloads.map(([id, name, info]) => html`<div class="choice" style="cursor:default">
         <b>${name}</b><span>${info}</span>
         <span>${counts[id] ? html`<span style="color:var(--ok)">✓ ${counts[id]} hymns installed</span>` : 'Not installed'}</span>
-        <div style="margin-top:8px"><button class=${'btn small' + (counts[id] ? '' : ' primary')} disabled=${busy} onClick=${() => api('/api/import/hymnal', { id }).catch(fail)}>${counts[id] ? 'Update' : 'Download'}</button></div>
+        <div style="margin-top:8px"><button class="btn small" disabled=${busy} onClick=${() => api('/api/import/hymnal', { id }).catch(fail)}>${counts[id] ? 'Update' : 'Download'}</button></div>
       </div>`)}
+      <div class="choice" style="cursor:default">
+        <b>Advent Youth Sing</b><span>AY Sing · youth songbook</span>
+        <span>${counts.AY ? html`<span style="color:var(--ok)">✓ ${counts.AY} songs installed</span>` : 'Not installed · import your copy'}</span>
+        <div style="margin-top:8px"><button class="btn small" disabled=${!!imp.busy} onClick=${() => imp.choose('AY')}>${counts.AY ? 'Import again…' : 'Import…'}</button></div>
+      </div>
     </div>
     ${task && (task.running || task.error || task.result) && html`<div class="note" style=${'margin-bottom:16px;' + (task.error ? 'color:#ffd2d3' : '')}>${task.error || task.label || task.result}</div>`}
-    <div class="field"><label class="label">When you type just a number (e.g. 100), open the hymn from</label>
-      <select class="select" value=${def} onChange=${(e) => { setDef(e.target.value); save({ hymnal: { default: e.target.value } }); }}>
-        <option value="SDAH">Seventh-day Adventist Hymnal (1985)</option><option value="CH1941">Church Hymnal (1941)</option><option value="AY">Advent Youth Sing</option>
-      </select><div class="hint">Type <kbd>sdah 100</kbd>, <kbd>ch 100</kbd> or <kbd>ay 25</kbd> to choose a songbook directly.</div></div>
-    <div class="note">Hymn texts are downloaded from free community projects (github.com/joshpetit/sda-hymnal and github.com/adventhymnals). Many hymns are public domain, but some are still under copyright. <b>Projecting them requires your church's CCLI licence</b>, which most churches already have.</div>
-    <${SongFiles} s=${s} />
+    <${SongFiles} s=${s} imp=${imp} />
+    ${installed.length > 0 && html`<div class="field"><label class="label" for="hymn-def">When you type just a number (e.g. 100), open the hymn from</label>
+      <select id="hymn-def" class="select" value=${def} onChange=${(e) => save({ hymnal: { default: e.target.value } })}>
+        ${installed.map(([id, label]) => html`<option value=${id}>${label}</option>`)}
+      </select><div class="hint">Type <kbd>sda 100</kbd>, <kbd>ch 100</kbd> or <kbd>ay 25</kbd> to choose a book directly.</div></div>`}
+    <p class="muted" style="margin-top:16px">${counts.total} songs in your library in total. To type in one song, search for its title in the control panel and choose “Create a song”.</p>
+    <div class="note">Downloaded hymn texts come from free community projects (github.com/joshpetit/sda-hymnal and github.com/adventhymnals). Many hymns are public domain, but some are still under copyright. <b>Projecting them requires your church's CCLI licence</b>, which most churches already have.</div>
   </div>`;
 }
 
 // Import songs from files, and save songs to a .churchsongs file to carry to another computer.
 const SONG_ACCEPT = '.churchsongs,.txt,.docx,.xml,.cho,.chordpro,.chopro,.pro,.csv,.zip';
-const BOOKS = [['AY', 'Advent Youth Sing (AY)'], ['own', 'My own songs (no songbook)'], ['SDAH', 'SDA Hymnal'], ['CH1941', 'Church Hymnal (1941)']];
-function SongFiles({ s }) {
-  const counts = { ...s.library.songs };
-  counts.own = counts.total - Object.keys(s.library.hymnals || {}).reduce((n, h) => n + (counts[h] || 0), 0);
+const BOOKS = [['own', 'My own songs and hymnbook'], ['SDAH', 'Seventh-day Adventist Hymnal'], ['CH1941', 'Church Hymnal (1941)'], ['AY', 'Advent Youth Sing (AY)']];
+
+// Choosing files and importing them. preset: the songbook to file them under, or '' to guess.
+function useSongImport() {
   const [files, setFiles] = useState(null); // [{ file, info, error }]
   const [book, setBook] = useState('own');
   const [busy, setBusy] = useState('');
-  const [out, setOut] = useState(counts.AY ? 'AY' : counts.own ? 'own' : 'SDAH');
   const send = async (f, params) => {
     const res = await fetch('/api/import/songs?' + new URLSearchParams({ name: f.name, ...params }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
     const d = await res.json().catch(() => ({}));
@@ -2454,23 +2513,53 @@ function SongFiles({ s }) {
     const got = [];
     for (const f of list) { try { got.push({ file: f, info: await send(f, { check: '1' }) }); } catch (err) { got.push({ file: f, error: err.message }); } }
     const fromFile = got.find((g) => g.info && g.info.book);
-    const numbered = got.some((g) => g.info && g.info.numbered > 1);
-    setBook(preset || (fromFile ? fromFile.info.book.code : numbered ? 'AY' : 'own'));
+    setBook(preset || (fromFile ? fromFile.info.book.code : 'own'));
     setFiles(got);
     setBusy('');
   });
-  const ok = files ? files.filter((g) => g.info) : [];
-  const total = ok.reduce((n, g) => n + g.info.count, 0);
   const doImport = async () => {
     setBusy('Importing…');
     let added = 0; let replaced = 0; let kept = 0;
     try {
-      for (const g of ok) { const d = await send(g.file, { book }); added += d.added; replaced += d.replaced; kept += d.kept; }
+      for (const g of files.filter((x) => x.info)) { const d = await send(g.file, { book }); added += d.added; replaced += d.replaced; kept += d.kept; }
       toast(`${added} songs added${replaced ? `, ${replaced} updated` : ''}${kept ? `, ${kept} you'd edited were kept` : ''}.${book === 'AY' ? ' Type “ay 25” to find AY Sing 25.' : ''}`);
       setFiles(null);
     } catch (err) { fail(err); }
     setBusy('');
   };
+  return { files, setFiles, book, setBook, busy, choose, doImport };
+}
+
+// What was found in the chosen files, and where to put it.
+function SongReview({ imp, counts = {} }) {
+  const { files, setFiles, book, setBook, busy, doImport } = imp;
+  if (!files) return null;
+  const ok = files.filter((g) => g.info);
+  const total = ok.reduce((n, g) => n + g.info.count, 0);
+  const range = (i) => (i.numbered ? ` · numbers ${i.from}–${i.to}` : '');
+  const numbered = ok.some((g) => g.info.numbered);
+  const from = ok.length ? ok[0].info.from || 1 : 1;
+  return html`<div class="svc-box" style="margin-bottom:16px">
+    ${files.map((g) => html`<div key=${g.file.name} style="margin-bottom:6px"><b>${g.file.name}</b> ${g.info
+      ? html`<span class="muted">· ${g.info.count} ${g.info.count === 1 ? 'song' : 'songs'}${range(g.info)} · ${g.info.format}</span><div class="muted" style="font-size:13px">${g.info.titles.join(' · ')}${g.info.count > 3 ? ' …' : ''}</div>`
+      : html`<span style="color:var(--danger,#d92d20)">· ${g.error}</span>`}</div>`)}
+    ${ok.length > 0 && html`<div class="field" style="margin:10px 0 0"><label class="label" for="song-book">Add them to</label>
+      <select id="song-book" class="select" value=${book} onChange=${(e) => setBook(e.target.value)}>
+        ${BOOKS.filter(([id]) => id === 'own' || id === book || counts[id]).map(([id, label]) => html`<option value=${id}>${label}</option>`)}
+      </select>
+      <div class="hint">${book === 'own' ? (numbered ? `Found by number (e.g. “${from}”), title or words.` : 'Found by title or words.') : `Numbered songs can be found by number too, e.g. “${book === 'AY' ? 'ay' : book === 'CH1941' ? 'ch' : 'sda'} ${from}”.`} Songs you've edited are kept.</div></div>`}
+    <div class="row" style="margin-top:10px">
+      ${ok.length > 0 && html`<button class="btn primary" disabled=${!!busy} onClick=${doImport}>${busy || `Import ${total} ${total === 1 ? 'song' : 'songs'}`}</button>`}
+      <button class="btn ghost" disabled=${!!busy} onClick=${() => setFiles(null)}>Cancel</button></div>
+  </div>`;
+}
+
+function SongFiles({ s, imp }) {
+  const counts = { ...s.library.songs };
+  counts.own = counts.total - Object.keys(s.library.hymnals || {}).reduce((n, h) => n + (counts[h] || 0), 0);
+  const [picked, setOut] = useState('');
+  const saveable = BOOKS.filter(([id]) => counts[id]);
+  const out = counts[picked] ? picked : (saveable[0] || [''])[0];
   const saveFile = () => {
     const a = document.createElement('a');
     a.href = '/api/songs/export?' + new URLSearchParams({ book: out });
@@ -2478,42 +2567,20 @@ function SongFiles({ s }) {
     document.body.appendChild(a); a.click(); a.remove();
     toast('Saving the songs file to Downloads');
   };
-  const bookName = (code) => (BOOKS.find((b) => b[0] === code) || [code, code])[1];
-  const range = (i) => (i.numbered ? ` · numbers ${i.from}–${i.to}` : '');
   return html`<div>
-    <div class="choices" style="margin-top:20px">
-      <div class="choice" style="cursor:default">
-        <b>Advent Youth Sing</b><span>AY Sing · youth songbook</span>
-        <span>${counts.AY ? html`<span style="color:var(--ok)">✓ ${counts.AY} songs installed</span>` : 'Not installed · import your copy'}</span>
-        <div style="margin-top:8px"><button class=${'btn small' + (counts.AY ? '' : ' primary')} disabled=${!!busy} onClick=${() => choose('AY')}>${counts.AY ? 'Import again…' : 'Import…'}</button></div>
-      </div>
-    </div>
-    <div class="field" style="margin-top:4px"><label class="label">Choruses and other songs</label>
-      ${!files ? html`<div class="row wrap">
-          <button class="btn" disabled=${!!busy} onClick=${() => choose('')}>${icons.upload()} ${busy || 'Import songs…'}</button>
+    <div class="field"><label class="label">Add your own hymn book or songs</label>
+      ${!imp.files ? html`<div class="row wrap">
+          <button class="btn primary" disabled=${!!imp.busy} onClick=${() => imp.choose('')}>${icons.upload()} ${imp.busy || 'Import songs…'}</button>
           <span class="hint" style="margin:0">ChurchStream songs files, text, Word, CCLI SongSelect, OpenLyrics, ChordPro or CSV.</span></div>`
-        : html`<div class="svc-box">
-          ${files.map((g) => html`<div key=${g.file.name} style="margin-bottom:6px"><b>${g.file.name}</b> ${g.info
-            ? html`<span class="muted">· ${g.info.count} ${g.info.count === 1 ? 'song' : 'songs'}${range(g.info)} · ${g.info.format}</span><div class="muted" style="font-size:13px">${g.info.titles.join(' · ')}${g.info.count > 3 ? ' …' : ''}</div>`
-            : html`<span style="color:var(--danger,#d92d20)">· ${g.error}</span>`}</div>`)}
-          ${ok.length > 0 && html`<div class="field" style="margin:10px 0 0"><label class="label" for="song-book">Add them to</label>
-            <select id="song-book" class="select" value=${book} onChange=${(e) => setBook(e.target.value)}>
-              ${BOOKS.map(([id, label]) => html`<option value=${id}>${label}</option>`)}
-            </select>
-            <div class="hint">${book === 'own' ? 'Found by title or words.' : `Numbered songs can be found by number too, e.g. “${book === 'AY' ? 'ay' : book === 'CH1941' ? 'ch' : 'sdah'} ${ok[0].info.from || 1}”.`} Songs you've edited are kept.</div></div>`}
-          <div class="row" style="margin-top:10px">
-            ${ok.length > 0 && html`<button class="btn primary" disabled=${!!busy} onClick=${doImport}>${busy || `Import ${total} ${total === 1 ? 'song' : 'songs'}`}</button>`}
-            <button class="btn ghost" disabled=${!!busy} onClick=${() => setFiles(null)}>Cancel</button></div>
-        </div>`}
+        : html`<${SongReview} imp=${imp} counts=${counts} />`}
     </div>
     <div class="field"><label class="label">Take songs to another computer</label>
       <div class="row wrap">
         <select class="select" style="width:auto;flex:1;min-width:200px" value=${out} onChange=${(e) => setOut(e.target.value)} aria-label="Songs to save">
-          ${BOOKS.filter(([id]) => counts[id]).map(([id, label]) => html`<option value=${id}>${label}${counts[id] ? ` · ${counts[id]}` : ''}</option>`)}
+          ${saveable.map(([id, label]) => html`<option value=${id}>${label} · ${counts[id]}</option>`)}
         </select>
-        <button class="btn" disabled=${!counts[out]} onClick=${saveFile}>Save to a file…</button></div>
+        <button class="btn" disabled=${!out} onClick=${saveFile}>Save to a file…</button></div>
       <div class="hint">Saves a <b>.churchsongs</b> file to Downloads. Copy it to the other laptop (USB stick, email, WhatsApp) and open it there with <b>Import songs…</b>.</div></div>
-    <p class="muted" style="margin-top:16px">${counts.total} songs in your library in total. To type in one song, search for its title in the control panel and choose “Create a song”.</p>
   </div>`;
 }
 
@@ -2633,7 +2700,7 @@ function SectionAppearance({ s }) {
         <div class="choices">${[['center', 'Centred'], ['left', 'Left']].map(([v, t]) => html`<button class=${'choice' + ((theme.align || 'center') === v ? ' on' : '')} onClick=${() => save({ theme: { align: v } })}><b>${t}</b></button>`)}</div></div>
       <label class="switch"><input type="checkbox" checked=${!!theme.outline} onChange=${(e) => save({ theme: { outline: e.target.checked } })} /><span>Outline the words (easier to read over busy photos)</span></label>
     </div>
-    <div class="sticky-preview"><label class="label">Preview</label><${Screen} slide=${sample} kind="song" subtitle="SDA Hymnal 108" theme=${theme} /></div>
+    <div class="sticky-preview"><label class="label">Preview</label><${Screen} slide=${sample} kind="song" subtitle="Hymn 108" theme=${theme} /></div>
   </div>`;
 }
 
@@ -2812,7 +2879,7 @@ const STEPS = [
   { id: 'camera', title: 'Camera & sound', lead: 'Pick your camera and the sound source. You should see the picture and the sound meter move.', C: SectionCamera, wide: true },
   { id: 'projector', title: 'Projector', lead: 'Choose the display output that goes to your projector and screens.', C: SectionProjector },
   { id: 'streaming', title: 'YouTube & Facebook', lead: 'Paste the stream keys for where you want to go live. You can skip this and only use the projector.', C: SectionStreaming },
-  { id: 'songs', title: 'Hymnals', lead: 'Download the hymnals your church sings from. Each one takes about a minute.', C: SectionSongs },
+  { id: 'songs', title: 'Hymns & songs', lead: 'Download or import the hymn books and songs your church sings. You can skip this and add them later.', C: SectionSongs },
   { id: 'done', title: "You're all set", lead: '' },
 ];
 
@@ -2837,7 +2904,7 @@ function SetupView({ s }) {
       ${step.lead && html`<p class="lead">${step.lead}</p>`}
       ${step.C && html`<${step.C} s=${s} autoPreview=${true} key=${step.id} />`}
       ${step.id === 'done' && html`<div>
-        <p class="lead">Here's how a typical Sabbath works:</p>
+        <p class="lead">Here's how a typical service works:</p>
         <ol style="line-height:2;padding-left:20px;margin:0 0 8px">
           <li><b>Build the service:</b> type a hymn number, song name or verse, press <kbd>Shift</kbd>+<kbd>Enter</kbd>.</li>
           <li><b>During the service:</b> press <kbd>→</kbd>, <kbd>Space</kbd> or the big <b>Next</b> button (a presentation clicker works too).</li>

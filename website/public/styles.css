@@ -185,6 +185,8 @@ html:not(.js) .role-list { display: none; }
 .release-links { margin: 28px 0 0; font-size: 15px; color: var(--muted); max-width: 760px; }
 
 /* Church media */
+.sub-head { font-size: 26px; margin: 40px 0 8px; scroll-margin-top: 80px; }
+.sub-head + .section-lede { margin-bottom: 24px; }
 .media-group + .media-group { margin-top: 48px; }
 .media-group h3 { font-size: 21px; margin-bottom: 6px; }
 .media-group > p { margin: 0 0 20px; font-size: 15px; color: var(--muted); max-width: 760px; }
