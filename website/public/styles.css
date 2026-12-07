@@ -210,3 +210,6 @@ h1, h2, h3 { margin: 0; }
 }
 @media (max-width: 560px) { .shots-3 { grid-template-columns: 1fr; } }
 .zoom { display: block; cursor: zoom-in; }
+.faq-list { margin: -6px 0 14px; padding: 0 22px 0 42px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.faq-list li { margin-bottom: 6px; }
+.faq code { word-break: break-all; }
