@@ -191,14 +191,8 @@ const routes = {
   'POST /api/update/install': () => app.updateInstall(),
   'POST /api/update/later': () => { app.updateLater(); return { ok: true }; },
   'POST /api/update/restart': () => restart(),
-  'POST /api/projector/open': async () => {
-    const m = app.cfg.projector;
-    const browser = app.projector.launch(`http://127.0.0.1:${server.address().port}/display`, m.x != null ? { x: m.x, y: m.y } : null);
-    app.state.projectorOpen = true;
-    app.changed();
-    return { ok: true, browser };
-  },
-  'POST /api/projector/close': async () => { app.projector.close(); app.state.projectorOpen = false; app.changed(); return { ok: true }; },
+  'POST /api/projector/open': async () => ({ ok: true, ...(await app.openProjector(`http://127.0.0.1:${server.address().port}/display`)) }),
+  'POST /api/projector/close': async () => { app.closeProjector(); return { ok: true }; },
   'POST /api/projector/identify': async () => { app.identifyProjector(); return { ok: true }; },
   'POST /api/import/hymnal': async (req) => { app.importHymnal((await json(req)).id); return { ok: true }; },
   'POST /api/import/bible': async (req) => { app.importBible((await json(req)).id); return { ok: true }; },
@@ -386,7 +380,7 @@ function listen(port, attempts = 10) {
     try { restarted = fs.existsSync(path.join(paths.runDir, 'restarted')); fs.rmSync(path.join(paths.runDir, 'restarted'), { force: true }); } catch { /* fine */ }
     if (paths.isSea && !process.env.CHURCHSTREAM_NO_BROWSER && !restarted) openBrowser(`${local}${app.cfg.setupComplete ? '/control' : '/setup'}`);
     if (app.cfg.setupComplete && app.cfg.projector.autoLaunch) {
-      try { app.projector.launch(`http://127.0.0.1:${p}/display`, app.cfg.projector.x != null ? app.cfg.projector : null); app.state.projectorOpen = true; } catch { /* manual */ }
+      app.openProjector(`http://127.0.0.1:${p}/display`).catch(() => { /* manual */ });
     }
   });
 }

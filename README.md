@@ -46,7 +46,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 
 | Feature | What it does |
 | --- | --- |
-| Projector window | Opens full screen on the projector output. It also works with an HDMI splitter feeding two screens. |
+| Projector window | Opens full screen on the second screen (the projector) by itself. With no second screen connected, it opens in the background instead of covering the laptop; plug the projector in, then close and reopen the window. It also works with an HDMI splitter feeding two screens. |
 | Exact preview | The slide thumbnails and the small screen in the control panel look exactly like the projector. |
 | Backgrounds | 15 built-in backgrounds made for projection, plus your own photos. Set one for everything, one item, or a single slide. |
 | Church logo | A picture or a short video (plays silently and repeats), shown with one tap: small, medium, large or full screen, optionally with the church name under it. |
@@ -92,7 +92,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 | One search box | Hymn numbers, song titles, words and Bible references, all in one place. |
 | Big Next button | Also works with the arrow keys, Space or a presentation clicker. |
 | Volunteer mode | A simple screen with settings, stream setup and editing hidden, so nothing changes by accident. Press and hold for 2 seconds to leave. |
-| Phone remote | Any phone on the church Wi-Fi becomes the clicker: huge Next and Back buttons, what's next, and the order of service to tap. |
+| Phone remote | Any phone on the church Wi-Fi becomes the clicker: huge Next and Back buttons, a picture of what's next, and the slides and order of service to tap. |
 | Control from a tablet | The full control panel works on a tablet, with swipe-friendly controls. |
 | QR codes | **Settings → Phones & tablets** shows the computer's address and codes to scan. Nothing to install on the phones. |
 | Optional password | Keeps visitors on the Wi-Fi out of the control panel. |
