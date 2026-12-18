@@ -74,6 +74,15 @@
 /* "Stream on screens": the live stream picture, full screen (over everything but Black) */
 .screen-feed { position: absolute; inset: 0; background: #000; }
 .screen-feed img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* The time of day in the top corner (Screens → Clock on the screens). */
+.screen-clock {
+  position: absolute; top: 3cqh; right: 3cqw; z-index: 2;
+  font-size: 4.2cqh; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+  text-shadow: 0 0.2cqh 1cqh rgba(0, 0, 0, 0.6); opacity: 0.9; transition: opacity 300ms ease;
+}
+.screen.light-bg .screen-clock { text-shadow: none; }
+.screen.has-clock .screen-layer { padding-top: 10cqh; } /* words stay clear of the clock */
+.screen-clock.hidden { opacity: 0; }
 .screen-black { position: absolute; inset: 0; background: #000; transition: opacity 300ms ease; }
 .screen-identify {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;

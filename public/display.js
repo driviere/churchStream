@@ -1,4 +1,4 @@
-import { connect, fitText, textSizes, slideHtml, escapeHtml, currentSlide, bgInfo, effectiveBg, countdownParts, logoParts, logoHtml, themeClasses } from '/shared.js';
+import { connect, fitText, textSizes, slideHtml, escapeHtml, currentSlide, bgInfo, effectiveBg, countdownParts, logoParts, logoHtml, themeClasses, clockText } from '/shared.js';
 
 const $ = (id) => document.getElementById(id);
 const layers = [$('layerA'), $('layerB')];
@@ -19,6 +19,15 @@ function tickCountdown() {
   el.children[1].textContent = p.time;
 }
 setInterval(tickCountdown, 250);
+
+// The clock in the corner, by ChurchStream's clock (this PC's may differ on another computer).
+let clock = null; // { skew } while it shows
+function tickClock() {
+  if (!clock) return;
+  const t = clockText(Date.now() + clock.skew);
+  if ($('clock').textContent !== t) $('clock').textContent = t;
+}
+setInterval(tickClock, 1000);
 
 function syncPlayer(el, media, playing, state, isVideo) {
   if (!media) {
@@ -273,6 +282,16 @@ function render(state) {
   if ($('screen').classList.contains('has-ticker') !== tickOn) {
     $('screen').classList.toggle('has-ticker', tickOn);
     shownKey = null; // the words get a little less room above the ticker
+  }
+
+  // Clock in the top corner (optional).
+  const clockOn = !!(state.config.clockOnProjector && !state.black && !state.streamOnScreens);
+  clock = clockOn ? { skew: state.now - Date.now() } : null;
+  tickClock();
+  $('clock').classList.toggle('hidden', !clockOn);
+  if ($('screen').classList.contains('has-clock') !== clockOn) {
+    $('screen').classList.toggle('has-clock', clockOn);
+    shownKey = null; // re-fit the words below the clock
   }
 
   const slide = currentSlide(state);

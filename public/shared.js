@@ -187,4 +187,11 @@ export function themeClasses(theme = {}) {
 }
 
 // Responsive readings: slides carry part = 'leader' | 'people' | 'all'.
+// The time of day, always 12-hour ("6:42 pm") like the stage screen, whatever the PC's format.
+export function clockText(ms = Date.now()) {
+  const d = new Date(ms);
+  const h = d.getHours();
+  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 export const PARTS = { leader: 'Leader', people: 'Congregation', all: 'All' };

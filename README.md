@@ -48,6 +48,7 @@ ChurchStream runs your church's projector and live stream from one simple contro
 | --- | --- |
 | Projector window | Opens full screen on the second screen (the projector) by itself. With no second screen connected, it opens in the background instead of covering the laptop; plug the projector in, then close and reopen the window. It also works with an HDMI splitter feeding two screens. |
 | Exact preview | The slide thumbnails and the small screen in the control panel look exactly like the projector. |
+| Clock | The time of day in the control panel's top bar, and (one switch) in the corner of the projector screens. |
 | Backgrounds | 15 built-in backgrounds made for projection, plus your own photos. Set one for everything, one item, or a single slide. |
 | Church logo | A picture or a short video (plays silently and repeats), shown with one tap: small, medium, large or full screen, optionally with the church name under it. |
 | Black, Clear, Logo | Blank the screens, hide just the words, or show the logo. Each is one tap or one key. |
