@@ -1,4 +1,4 @@
-import { connect, fitText, textSizes, slideHtml, escapeHtml, currentSlide, bgInfo, effectiveBg, countdownParts, logoParts, logoHtml, themeClasses, clockText } from '/shared.js';
+import { connect, fitText, textSizes, slideHtml, escapeHtml, currentSlide, bgInfo, effectiveBg, countdownParts, logoParts, logoHtml, themeClasses, clockText, clockDate } from '/shared.js';
 
 const $ = (id) => document.getElementById(id);
 const layers = [$('layerA'), $('layerB')];
@@ -24,8 +24,11 @@ setInterval(tickCountdown, 250);
 let clock = null; // { skew } while it shows
 function tickClock() {
   if (!clock) return;
-  const t = clockText(Date.now() + clock.skew);
-  if ($('clock').textContent !== t) $('clock').textContent = t;
+  const now = Date.now() + clock.skew;
+  const [time, date] = $('clock').children;
+  const t = clockText(now);
+  if (time.textContent !== t) time.textContent = t;
+  if (clock.large) { const d = clockDate(now); if (date.textContent !== d) date.textContent = d; }
 }
 setInterval(tickClock, 1000);
 
@@ -286,11 +289,15 @@ function render(state) {
 
   // Clock in the top corner (optional).
   const clockOn = !!(state.config.clockOnProjector && !state.black && !state.streamOnScreens);
-  clock = clockOn ? { skew: state.now - Date.now() } : null;
+  const bigClock = clockOn && state.config.clockStyle === 'large';
+  clock = clockOn ? { skew: state.now - Date.now(), large: bigClock } : null;
   tickClock();
   $('clock').classList.toggle('hidden', !clockOn);
-  if ($('screen').classList.contains('has-clock') !== clockOn) {
-    $('screen').classList.toggle('has-clock', clockOn);
+  $('clock').classList.toggle('large', bigClock);
+  $('screen').classList.toggle('big-clock', bigClock);
+  const smallClock = clockOn && !bigClock;
+  if ($('screen').classList.contains('has-clock') !== smallClock) {
+    $('screen').classList.toggle('has-clock', smallClock);
     shownKey = null; // re-fit the words below the clock
   }
 

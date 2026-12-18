@@ -83,6 +83,18 @@
 .screen.light-bg .screen-clock { text-shadow: none; }
 .screen.has-clock .screen-layer { padding-top: 10cqh; } /* words stay clear of the clock */
 .screen-clock.hidden { opacity: 0; }
+.screen-clock small { display: none; }
+/* Large: the clock fills the middle, with the date under it; the background stays and
+   the slide's words, pictures, countdown, logo and names fade out underneath. */
+.screen-clock.large {
+  top: 0; right: 0; bottom: 0; left: 0; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
+  font-size: 24cqh; letter-spacing: 0; opacity: 1; text-shadow: 0 0.4cqh 2.4cqh rgba(0, 0, 0, 0.55);
+}
+.screen-clock.large.hidden { opacity: 0; }
+.screen-clock.large small { display: block; font-size: 5cqh; font-weight: 500; opacity: 0.8; letter-spacing: 0.02em; }
+.screen.light-bg .screen-clock.large { text-shadow: none; }
+.screen.big-clock :is(.screen-layer, .screen-ref, .screen-tag, .screen-img:not(#yt), .screen-count, .screen-lt, .screen-logo) { opacity: 0; transition: opacity 300ms ease; }
 .screen-black { position: absolute; inset: 0; background: #000; transition: opacity 300ms ease; }
 .screen-identify {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;

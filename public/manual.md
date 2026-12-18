@@ -224,7 +224,12 @@ These buttons stay lit while they're on. Press again to turn them off.
 Turn on **Show the live stream on the screens** (under the screen picture on the right) and the projector shows exactly what online viewers see: the camera, the slides, names and the ticker. Useful for an overflow room, or to show the preacher on a big screen. If the stream isn't running, the camera preview starts by itself. Turn it off to go back to the slides. (Black still works on top of it.) The picture is about a second behind the room.
 
 ### A clock on the screens
-Turn on **Clock on the screens** (under the screen picture on the right) and the time of day shows in the top-right corner of the projector, e.g. *10:42 am*. The words move down a little to stay clear of it. It isn't shown while the screens are black or showing the live stream, and it doesn't appear on the stream itself. The control panel's top bar always shows the time too.
+Turn on **Clock on the screens** (under the screen picture on the right), then choose how it looks:
+
+- **Corner**: a small clock in the top-right corner of the projector, e.g. *10:42 am*, over the slides. The words move down a little to stay clear of it.
+- **Large**: a big clock with the date in the middle of the screen, e.g. before the service starts. The background stays; the slide's words, pictures, countdown, logo and names are hidden until you switch back to Corner or turn the clock off.
+
+Either way, the clock isn't shown while the screens are black or showing the live stream, and it doesn't appear on the stream itself. The control panel's top bar always shows the time too.
 
 ### Names on the stream (lower thirds)
 In the **Names** card, tap a name to show it at the bottom of the stream, e.g. *Pastor John Smith · Sermon*. Tap it again to hide it. **+ New name** adds one: **Show now** shows it once, **Show & save** also keeps it for next time. **Also show on the projector screens** shows names in the room too.

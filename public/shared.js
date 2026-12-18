@@ -194,4 +194,7 @@ export function clockText(ms = Date.now()) {
   return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+// The date under the large clock: "Friday, 18 December".
+export const clockDate = (ms = Date.now()) => new Date(ms).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+
 export const PARTS = { leader: 'Leader', people: 'Congregation', all: 'All' };

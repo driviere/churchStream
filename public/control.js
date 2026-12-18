@@ -1,5 +1,5 @@
 import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from '/vendor/preact-htm.js';
-import { connect, fitText, textSizes, WRAP_GAIN, slideHtml, bgInfo, effectiveBg, countdownParts, fillSabbath, logoParts, themeClasses, FONTS, PARTS, clockText } from '/shared.js';
+import { connect, fitText, textSizes, WRAP_GAIN, slideHtml, bgInfo, effectiveBg, countdownParts, fillSabbath, logoParts, themeClasses, FONTS, PARTS, clockText, clockDate } from '/shared.js';
 
 let SAB = null; // latest sunset / Sabbath times from the server (for previews)
 
@@ -104,8 +104,9 @@ function Screen({ slide, kind, subtitle, theme = {}, churchName = '', black, cle
   const text = !black && !clear && !logo && slide && !isCount && !slide.image && kind !== 'media' ? slide : null;
   const ltOn = !!(lt && !black && !logo);
   const clockOn = !!(clock && !black);
+  const bigClock = clockOn && clock === 'large';
   const tcls = themeClasses(theme);
-  useLayoutEffect(() => { if (ref.current) fitText(ref.current, textSizes(theme)); }, [text && text.text, text && text.part, scale, theme.minText, ltOn, clockOn, tcls]);
+  useLayoutEffect(() => { if (ref.current) fitText(ref.current, textSizes(theme)); }, [text && text.text, text && text.part, scale, theme.minText, ltOn, clockOn && !bigClock, tcls]);
   // Re-fit when the screen changes size (e.g. a hidden tab becomes visible).
   useEffect(() => {
     const el = ref.current && ref.current.closest('.screen');
@@ -119,7 +120,7 @@ function Screen({ slide, kind, subtitle, theme = {}, churchName = '', black, cle
     return () => ro.disconnect();
   }, [!!text, scale]);
   const info = bgInfo(bg !== undefined ? bg : theme.background);
-  return html`<div class=${'screen' + (info.light ? ' light-bg' : '') + (ltOn ? ' has-lt' : '') + (clockOn ? ' has-clock' : '') + (tcls ? ' ' + tcls : '')}>
+  return html`<div class=${'screen' + (info.light ? ' light-bg' : '') + (ltOn ? ' has-lt' : '') + (bigClock ? ' big-clock' : clockOn ? ' has-clock' : '') + (tcls ? ' ' + tcls : '')}>
     <div class=${'screen-bg' + (info.photo ? ' has-image' : '')} style=${info.url ? `background-image:url("${info.url}")` : ''}></div>
     ${text && html`<div class="screen-layer"><div ref=${ref} class=${'screen-text' + (kind === 'bible' ? ' bible' : '')} dangerouslySetInnerHTML=${{ __html: slideHtml(text) }}></div></div>`}
     ${text && text.ref && html`<div class="screen-ref">${text.ref}</div>`}
@@ -129,15 +130,16 @@ function Screen({ slide, kind, subtitle, theme = {}, churchName = '', black, cle
     ${isCount && html`<${CountdownFace} cd=${countdown} skew=${skew} ann=${!clear && slide ? slide.text : ''} />`}
     ${ltOn && html`<div class="screen-lt"><div class="n">${lt.name}</div><div class="t">${lt.title}</div></div>`}
     ${logo && (() => { const lp = logoParts(theme, churchName); return html`<div class=${lp.cls}>${lp.img && (lp.video ? html`<video src=${lp.img} muted loop autoplay playsinline></video>` : html`<img src=${lp.img} alt="" />`)}${lp.name && html`<div class=${'name' + (lp.img ? ' under' : '')}>${lp.name}</div>`}</div>`; })()}
-    ${clockOn && html`<${ScreenClock} skew=${skew} />`}
+    ${clockOn && html`<${ScreenClock} skew=${skew} large=${bigClock} />`}
     ${black && html`<div class="screen-black"></div>`}
   </div>`;
 }
 
-function ScreenClock({ skew = 0 }) {
+function ScreenClock({ skew = 0, large }) {
   const [, tick] = useState(0);
   useEffect(() => { const id = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(id); }, []);
-  return html`<div class="screen-clock">${clockText(Date.now() + skew)}</div>`;
+  const now = Date.now() + skew;
+  return html`<div class=${'screen-clock' + (large ? ' large' : '')}><b>${clockText(now)}</b>${large && html`<small>${clockDate(now)}</small>`}</div>`;
 }
 
 // A ticking countdown face (same markup and styles as the projector).
@@ -657,6 +659,19 @@ function StreamScene({ s }) {
         <label class="switch" style="min-height:36px"><input type="checkbox" checked=${cfg.streamCaptions} onChange=${(e) => api('/api/config', { streamCaptions: e.target.checked }).catch(fail)} /><span>Words along the bottom of the camera view</span></label>`}`;
 }
 
+// The time of day on the projector: small in the corner, or large in the centre instead of the slide.
+function ClockOnScreens({ s }) {
+  const cfg = s.config;
+  const style = cfg.clockStyle === 'large' ? 'large' : 'corner';
+  return html`<label class="switch" style="min-height:36px" title="The time of day on the projector screens"><input type="checkbox" checked=${!!cfg.clockOnProjector}
+      onChange=${(e) => api('/api/config', { clockOnProjector: e.target.checked }).catch(fail)} /><span>Clock on the screens</span></label>
+    ${cfg.clockOnProjector && html`<div class="seg" role="radiogroup" aria-label="Clock size" style="margin-top:4px">
+      ${[['corner', 'Corner'], ['large', 'Large']].map(([id, label]) => html`<button key=${id} role="radio" aria-checked=${style === id} class=${style === id ? 'on' : ''}
+        title=${id === 'large' ? 'A big clock in the middle of the screen, instead of the slide' : 'A small clock in the top corner, over the slides'}
+        onClick=${() => api('/api/config', { clockStyle: id }).catch(fail)}>${label}</button>`)}
+    </div>`}`;
+}
+
 // The projector shows the live stream picture (exactly what online viewers see) instead of the slides.
 function StreamOnScreens({ s }) {
   const on = !!s.streamOnScreens;
@@ -680,10 +695,9 @@ function Aside({ s, onGoLive, onStop, active }) {
         ? html`<div class="screen-thumb feed"><img src="/stream.mjpeg" alt="The live stream on the screens" /></div>`
         : html`<${Screen} slide=${slide} kind=${s.live && s.live.item.kind} subtitle=${s.live && s.live.item.subtitle} theme=${cfg.theme} bg=${effectiveBg(slide, s.live && s.live.item, cfg.theme)} churchName=${cfg.churchName} black=${s.black} clear=${s.clear} logo=${s.logo}
         lt=${cfg.lowerThirdOnProjector && s.lowerThird.visible && (s.lowerThird.name || s.lowerThird.title) ? s.lowerThird : null}
-        countdown=${s.live && s.live.item.kind === 'countdown' ? s.live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector} />`}
+        countdown=${s.live && s.live.item.kind === 'countdown' ? s.live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector && (cfg.clockStyle === 'large' ? 'large' : true)} />`}
       <${StreamOnScreens} s=${s} />
-      <label class="switch" style="min-height:36px" title="The time of day in the top corner of the projector screens"><input type="checkbox" checked=${!!cfg.clockOnProjector}
-        onChange=${(e) => api('/api/config', { clockOnProjector: e.target.checked }).catch(fail)} /><span>Clock on the screens</span></label>
+      <${ClockOnScreens} s=${s} />
     </div>
 
     <div class="card stack vol-hide">
@@ -1898,7 +1912,7 @@ function NowStrip({ s }) {
     ${s.streamOnScreens && !s.black
       ? html`<div class="screen-thumb feed"><img src="/stream.mjpeg" alt="The live stream on the screens" /></div>`
       : html`<${Screen} slide=${slide} kind=${live && live.item.kind} subtitle=${live && live.item.subtitle} theme=${cfg.theme} bg=${effectiveBg(slide, live && live.item, cfg.theme)} churchName=${cfg.churchName}
-        black=${s.black} clear=${s.clear} logo=${s.logo} countdown=${live && live.item.kind === 'countdown' ? live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector} />`}
+        black=${s.black} clear=${s.clear} logo=${s.logo} countdown=${live && live.item.kind === 'countdown' ? live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector && (cfg.clockStyle === 'large' ? 'large' : true)} />`}
     <div class="now-info">
       <div class="now-k">On the screens</div>
       <div class="now-t">${live ? live.item.title : '—'}${live && live.item.slides.length > 1 ? html` <span class="muted">· ${live.index + 1} of ${live.item.slides.length}</span>` : ''}</div>
@@ -3279,7 +3293,7 @@ function StreamView({ s }) {
         <div class="card mini">
           <div class="card-head"><b>On the screens now</b></div>
           <${Screen} slide=${slide} kind=${s.live && s.live.item.kind} subtitle=${s.live && s.live.item.subtitle} theme=${cfg.theme} bg=${effectiveBg(slide, s.live && s.live.item, cfg.theme)} churchName=${cfg.churchName} black=${s.black} clear=${s.clear} logo=${s.logo}
-            countdown=${s.live && s.live.item.kind === 'countdown' ? s.live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector} />
+            countdown=${s.live && s.live.item.kind === 'countdown' ? s.live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector && (cfg.clockStyle === 'large' ? 'large' : true)} />
           <${StreamOnScreens} s=${s} />
           <div class="hint">The slides are run from the main control panel.</div>
         </div>
@@ -3565,7 +3579,7 @@ function StudioView({ s }) {
         <div class="card mini">
           <div class="card-head"><b>On the screens now</b></div>
           <${Screen} slide=${slide} kind=${s.live && s.live.item.kind} subtitle=${s.live && s.live.item.subtitle} theme=${cfg.theme} bg=${effectiveBg(slide, s.live && s.live.item, cfg.theme)} churchName=${cfg.churchName} black=${s.black} clear=${s.clear} logo=${s.logo}
-            countdown=${s.live && s.live.item.kind === 'countdown' ? s.live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector} />
+            countdown=${s.live && s.live.item.kind === 'countdown' ? s.live.item.countdown : null} skew=${s.now - (s.receivedAt || s.now)} clock=${cfg.clockOnProjector && (cfg.clockStyle === 'large' ? 'large' : true)} />
           <${StreamOnScreens} s=${s} />
           <div class="hint">The slides are run from the main control panel.</div>
         </div>
