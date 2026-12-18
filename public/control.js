@@ -238,6 +238,15 @@ function Modal({ title, onClose, children, footer, wide, dirty }) {
 // Now, by ChurchStream's clock (a tablet's own clock can be minutes out).
 const serverNow = (s) => Date.now() + (s.now - (s.receivedAt || s.now));
 
+// The time of day, in the top bar: 12-hour like the stage screen, by ChurchStream's clock.
+function Clock({ s }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const id = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(id); }, []);
+  const d = new Date(serverNow(s));
+  const h = d.getHours();
+  return html`<div class="status clock" title=${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}>${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}</div>`;
+}
+
 function StreamStatus({ s }) {
   const st = s.stream;
   const [, tick] = useState(0);
@@ -2034,6 +2043,7 @@ function ControlView({ s }) {
       <${Omnibox} locked=${vol} onOpen=${(it) => { setSelected(it); setTab('slides'); }} onShow=${(it) => { show(it); setTab('slides'); }} onAdd=${addToPlan} onNewSong=${(t) => setDialog({ type: 'song', song: { title: t } })} />
       <span class="spacer"></span>
       ${s.sabbath && s.sabbath.label && html`<div class=${'status sun' + (s.sabbath.isSabbath ? ' sabbath' : '')} title="Sunset times for your church's location (Settings → General)">${icons.sun()}<span class="extra-sun">${s.sabbath.label}</span></div>`}
+      <${Clock} s=${s} />
       <${StreamStatus} s=${s} />
       <${VolunteerToggle} on=${vol} setOn=${setVol} />
       ${/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && html`<button class="btn icon round vol-hide" title="Connect a phone or tablet" aria-label="Connect a phone or tablet" onClick=${() => navigate('/settings#devices')}>${icons.phone()}</button>`}
@@ -3223,6 +3233,7 @@ function StreamView({ s }) {
     <div class="topbar">
       <div class="brand"><img src="/logo.svg" alt="" /><span>Stream${cfg.churchName ? ' · ' + cfg.churchName : ''}</span></div>
       <span class="spacer"></span>
+      <${Clock} s=${s} />
       <${StreamStatus} s=${s} />
       <a class="btn icon round" href="/manual#the-stream-page-a-second-laptop" target="_blank" rel="noopener" title="User manual" aria-label="User manual">?</a>
       <button class="btn icon round" title="Stream settings" aria-label="Stream settings" onClick=${() => { history.replaceState({}, '', '/stream#camera'); setTab('settings'); }}>${icons.gear()}</button>
@@ -3467,6 +3478,7 @@ function StudioView({ s }) {
           title=${id === 'quick' ? 'A scene goes on air as soon as you click it' : 'A scene goes to Preview first; then Cut or Auto'} onClick=${() => api('/api/config', { studio: { mode: id } }).catch(fail)}>${label}</button>`)}
       </div>
       <span class="spacer"></span>
+      <${Clock} s=${s} />
       <${StreamStatus} s=${s} />
       <button class="btn small ghost" title="Keyboard shortcuts (?)" onClick=${() => setDialog({ type: 'keys' })}>Keys</button>
       <a class="btn icon round" href="/manual#the-studio-scenes-and-transitions" target="_blank" rel="noopener" title="User manual" aria-label="User manual">?</a>

@@ -255,7 +255,7 @@ You can stream to both at once. It doesn't use extra computer power, because the
 
 ### Going live
 1. Click **Go live** in the Live stream card. ChurchStream checks the camera, the sound and where it's streaming to.
-2. Click **Go live now**. The top bar shows **LIVE**, how long you've been live, and a ✓ for each platform.
+2. Click **Go live now**. The top bar shows **LIVE**, how long you've been live, and a ✓ for each platform. The time of day is shown next to it, in the top bar of the control panel and the stream page (not on phones).
 3. At the end, click **End live stream**, then **End stream**.
 
 **Starting soon and thank-you screens**
