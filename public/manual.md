@@ -227,7 +227,7 @@ Turn on **Show the live stream on the screens** (under the screen picture on the
 Turn on **Clock on the screens** (under the screen picture on the right), then choose how it looks:
 
 - **Corner**: a small clock in the top-right corner of the projector, e.g. *10:42 am*, over the slides. The words move down a little to stay clear of it.
-- **Large**: a big clock with the date in the middle of the screen, e.g. before the service starts. The background stays; the slide's words, pictures, countdown, logo and names are hidden until you switch back to Corner or turn the clock off.
+- **Large**: a big clock with seconds and the date in the middle of the screen, e.g. *10:42:08 am* before the service starts. The background stays; the slide's words, pictures, countdown, logo and names are hidden until you switch back to Corner or turn the clock off.
 
 Either way, the clock isn't shown while the screens are black or showing the live stream, and it doesn't appear on the stream itself. The control panel's top bar always shows the time too.
 

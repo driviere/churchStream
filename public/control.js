@@ -137,9 +137,9 @@ function Screen({ slide, kind, subtitle, theme = {}, churchName = '', black, cle
 
 function ScreenClock({ skew = 0, large }) {
   const [, tick] = useState(0);
-  useEffect(() => { const id = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => { const id = setInterval(() => tick((x) => x + 1), large ? 250 : 1000); return () => clearInterval(id); }, [large]);
   const now = Date.now() + skew;
-  return html`<div class=${'screen-clock' + (large ? ' large' : '')}><b>${clockText(now)}</b>${large && html`<small>${clockDate(now)}</small>`}</div>`;
+  return html`<div class=${'screen-clock' + (large ? ' large' : '')}><b>${clockText(now, large)}</b>${large && html`<small>${clockDate(now)}</small>`}</div>`;
 }
 
 // A ticking countdown face (same markup and styles as the projector).

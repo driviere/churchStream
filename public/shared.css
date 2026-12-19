@@ -77,7 +77,7 @@
 /* The time of day in the top corner (Screens → Clock on the screens). */
 .screen-clock {
   position: absolute; top: 3cqh; right: 3cqw; z-index: 2;
-  font-size: 4.2cqh; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+  font-size: 4.2cqh; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; white-space: nowrap;
   text-shadow: 0 0.2cqh 1cqh rgba(0, 0, 0, 0.6); opacity: 0.9; transition: opacity 300ms ease;
 }
 .screen.light-bg .screen-clock { text-shadow: none; }
@@ -89,7 +89,7 @@
 .screen-clock.large {
   top: 0; right: 0; bottom: 0; left: 0; z-index: 3;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh;
-  font-size: 24cqh; letter-spacing: 0; opacity: 1; text-shadow: 0 0.4cqh 2.4cqh rgba(0, 0, 0, 0.55);
+  font-size: min(20cqh, 13.5cqw); letter-spacing: 0; opacity: 1; text-shadow: 0 0.4cqh 2.4cqh rgba(0, 0, 0, 0.55);
 }
 .screen-clock.large.hidden { opacity: 0; }
 .screen-clock.large small { display: block; font-size: 5cqh; font-weight: 500; opacity: 0.8; letter-spacing: 0.02em; }

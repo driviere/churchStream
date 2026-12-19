@@ -179,6 +179,16 @@ test('sunset and Sabbath times', () => {
   assert.match(info.label, /\d:\d\d (am|pm)$/);
 });
 
+test('clockText formats 12-hour time with optional seconds', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared.js'), 'base64');
+  const { clockText } = await import('data:text/javascript;base64,' + src);
+  assert.equal(clockText(new Date(2026, 11, 19, 0, 5, 9).getTime()), '12:05 am');
+  assert.equal(clockText(new Date(2026, 11, 19, 0, 5, 9).getTime(), true), '12:05:09 am');
+  assert.equal(clockText(new Date(2026, 11, 19, 12, 0, 0).getTime(), true), '12:00:00 pm');
+  assert.equal(clockText(new Date(2026, 11, 19, 18, 42, 8).getTime()), '6:42 pm');
+  assert.equal(clockText(new Date(2026, 11, 19, 18, 42, 8).getTime(), true), '6:42:08 pm');
+});
+
 test('YouTube links', () => {
   const { parseYouTube, clean } = require('../lib/youtube');
   assert.deepEqual(parseYouTube('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), { id: 'dQw4w9WgXcQ', list: '', start: 0 });

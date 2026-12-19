@@ -21,16 +21,16 @@ function tickCountdown() {
 setInterval(tickCountdown, 250);
 
 // The clock in the corner, by ChurchStream's clock (this PC's may differ on another computer).
-let clock = null; // { skew } while it shows
+let clock = null; // { skew, large } while it shows
 function tickClock() {
   if (!clock) return;
   const now = Date.now() + clock.skew;
   const [time, date] = $('clock').children;
-  const t = clockText(now);
+  const t = clockText(now, clock.large);
   if (time.textContent !== t) time.textContent = t;
   if (clock.large) { const d = clockDate(now); if (date.textContent !== d) date.textContent = d; }
 }
-setInterval(tickClock, 1000);
+setInterval(tickClock, 250);
 
 function syncPlayer(el, media, playing, state, isVideo) {
   if (!media) {
