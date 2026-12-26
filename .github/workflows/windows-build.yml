@@ -465,9 +465,10 @@ jobs:
           arch -x86_64 ./ffmpeg/ffmpeg -hide_banner -version | head -1
           CHURCHSTREAM_DATA="$T/data" CHURCHSTREAM_NO_BROWSER=1 arch -x86_64 ../MacOS/ChurchStream --port 8127 > "$T/log.txt" 2>&1 &
           PID=$!
-          trap 'kill $PID 2>/dev/null || true; tail -20 "$T/log.txt"' EXIT
-          for i in $(seq 1 40); do curl -sf localhost:8127/control >/dev/null && break; sleep 1; done
-          curl -sf localhost:8127/control > /dev/null && echo "Intel build runs"
+          trap 'echo "still running: $(kill -0 $PID 2>/dev/null && echo yes || echo no)"; kill $PID 2>/dev/null || true; echo "--- output ---"; tail -30 "$T/log.txt"; tail -30 "$T/data/run/churchstream.log" 2>/dev/null || true' EXIT
+          # The first start under Rosetta translates the whole app, which takes a while.
+          for i in $(seq 1 180); do curl -sf localhost:8127/control >/dev/null && break; sleep 1; done
+          curl -sf localhost:8127/control > /dev/null && echo "Intel build runs after $i s"
 
       - uses: actions/upload-artifact@v4
         with:
