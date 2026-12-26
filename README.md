@@ -299,7 +299,7 @@ Click **Details** on any red banner, or open Settings → Advanced, to see the l
 ## For developers
 
 ```bash
-npm install          # dev tools only (esbuild, postject) — the app itself has no dependencies
+npm install          # build tools only (esbuild, rcedit) — ChurchStream itself has no npm dependencies
 npm start            # http://localhost:8080 (needs FFmpeg on PATH or in ./ffmpeg/)
 npm test             # node:test unit tests (+ a real FFmpeg run if ffmpeg is installed)
 npm run build:exe    # → dist/ChurchStream-win-x64.zip (works from Windows, Linux or macOS)
@@ -325,7 +325,7 @@ Node server (no deps) ── SSE ──► control panel (Preact + htm, 13 KB) �
 - `lib/stream.js`: the FFmpeg command builder (pure and tested) and the supervisor. The supervisor restarts with back-off, parses progress and loudness, maps errors to plain language, and masks stream keys in logs.
 - `lib/overlay.js`: atomic text-file overlays for FFmpeg `drawtext` (`reload=1`), so changing a lower third never restarts the stream.
 - `lib/media.js`: the media relay. Videos and music are decoded by a player FFmpeg and sent to ChurchStream as raw frames and PCM. ChurchStream feeds the stream's FFmpeg over local TCP: the picture as timed frames (Matroska, uncompressed; a few black frames a second while idle), the sound as a steady 20 ms PCM bus. That means the stream FFmpeg never waits on that input, and playing a video never restarts the stream.
-- `lib/updater.js`, `lib/packs.js`, `scripts/launcher.cjs`: updates. The program's main is a small loader that runs the built-in *app pack* (ChurchStream's own code, web pages and default data) or a newer one downloaded to `<data>/app/<version>/`; a pack that fails to start twice is given up. The release's `update.json` (`scripts/make-update-json.js`) lists the pack, each platform's FFmpeg (with an id, so it is only downloaded when it changed) and their SHA-256. `scripts/test-update.js` runs the whole flow against the built program.
+- `lib/updater.js`, `lib/packs.js`, `desktop/engine.js`: updates. A small loader in the app runs the built-in *app pack* (ChurchStream's own code, web pages and default data) or a newer one downloaded to `<data>/app/<version>/`; a pack that fails to start twice is given up. The release's `update.json` (`scripts/make-update-json.js`) lists the pack, each platform's FFmpeg (with an id, so it is only downloaded when it changed) and their SHA-256. `scripts/test-update.js` runs the whole flow against the built program.
 - Stream views: the control panel renders the projector picture to `run/program.jpg`, which FFmpeg re-reads 4×/s. The slide and camera-inset layers are switched with live filter commands (`overlay@slides` / `overlay@pip`), so the stream never restarts.
 - `lib/songs.js`, `lib/bible.js`, `lib/importers/*`: song library, reference parser, and hymnal/Bible importers.
 - `public/`: control panel, projector (`display.html`) and stage pages.
