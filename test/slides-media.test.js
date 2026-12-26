@@ -13,6 +13,9 @@ const { GifSlide } = require('../lib/gif-slide');
 const { onSlideFilter } = require('../lib/media');
 const { App } = require('../lib/app');
 
+// The builds run these again with ChurchStream's own FFmpeg on the path (CS_NEED_FFMPEG: then a
+// missing one is a failure, not a skip).
+const NO_FFMPEG = spawnSync('ffmpeg', ['-version']).status !== 0 && !process.env.CS_NEED_FFMPEG;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cs-slides-'));
 const make = (file, ...args) => { const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', ...args, file]); assert.equal(r.status, 0, String(r.stderr)); return file; };
 const pixel = (raw, W, x, y) => [...raw.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)];
@@ -53,7 +56,7 @@ test('PowerPoint videos: found on their slide, at their place, with their settin
   assert.deepEqual([g.x, g.y, g.w, g.h, g.loop, g.muted], [0.25, 0.25, 0.25, 0.25, false, false]);
 });
 
-test('PowerPoint videos: saved as they are, trimmed, or converted when the browser cannot play them', { timeout: 60000 }, async () => {
+test('PowerPoint videos: saved as they are, trimmed, or converted when the browser cannot play them', { skip: NO_FFMPEG, timeout: 60000 }, async () => {
   const mediaDir = tmp();
   const opts = { mediaDir, ffmpegPath: 'ffmpeg' };
   const data = mp4();
@@ -86,7 +89,7 @@ test('a slide video never names a file outside the media folder', () => {
   assert.equal(cleanSlideVideo({ file: 'media:clip-a.mp4', w: 99, aspect: 0 }).w, 2);
 });
 
-test('stream: a slide video is drawn at its place on the slide picture', () => {
+test('stream: a slide video is drawn at its place on the slide picture', { skip: NO_FFMPEG }, () => {
   const dir = tmp();
   const slide = make(path.join(dir, 's.jpg'), '-i', 'color=blue:s=640x480', '-frames:v', '1');
   const clip = make(path.join(dir, 'c.mp4'), '-i', 'color=red:s=320x240:r=30:d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p');
@@ -102,7 +105,7 @@ test('stream: a slide video is drawn at its place on the slide picture', () => {
   assert.ok(red[0] > 200 && red[2] < 40, String(red));
 });
 
-test('stream: a GIF slide gives moving pictures, fitted on black, and stops with the slide', { timeout: 20000 }, async () => {
+test('stream: a GIF slide gives moving pictures, fitted on black, and stops with the slide', { skip: NO_FFMPEG, timeout: 20000 }, async () => {
   const gif = make(path.join(tmp(), 'a.gif'), '-i', 'testsrc=s=100x100:r=10:d=1', '-loop', '0');
   const pics = [];
   const g = new GifSlide({ ffmpegPath: 'ffmpeg', onPicture: (b) => pics.push(Buffer.from(b)) });
@@ -166,7 +169,7 @@ test('stepping slides behind a video logo leaves the logo playing', () => {
   assert.equal(app.plays.length, 0);
 });
 
-test('server: GIFs are slides only; slide videos stay in the service and its file', { timeout: 30000 }, async () => {
+test('server: GIFs are slides only; slide videos stay in the service and its file', { skip: NO_FFMPEG, timeout: 30000 }, async () => {
   const data = tmp();
   const port = 21000 + Math.floor(Math.random() * 1000);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js'), '--port', String(port)],

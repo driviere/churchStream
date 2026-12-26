@@ -67,6 +67,13 @@ jobs:
       - name: Build ChurchStream.exe
         run: npm run build:exe
 
+      - name: GIF slides and PowerPoint videos, with the FFmpeg in the app
+        shell: pwsh
+        run: |
+          $env:PATH = "$(Resolve-Path dist\ChurchStream\ffmpeg);$env:PATH"
+          $env:CS_NEED_FFMPEG = "1"
+          node --test test/slides-media.test.js
+
       - name: Smoke test the exe (UI, Bible, a 6-second recording through FFmpeg)
         shell: pwsh
         run: |
@@ -323,6 +330,9 @@ jobs:
       - run: npm test
       - name: Build for Apple Silicon Macs
         run: node scripts/build-exe.js --target mac-arm64 --ffmpeg-zip ffmpeg-mac-arm64.zip
+
+      - name: GIF slides and PowerPoint videos, with the FFmpeg in the app
+        run: PATH="$PWD/dist/ChurchStream/ChurchStream.app/Contents/Resources/ffmpeg:$PATH" CS_NEED_FFMPEG=1 node --test test/slides-media.test.js
 
       # ChurchStream (before the studio, studio at rest, fading) against the floor: plain FFmpeg
       # doing only the same encode. Results on the run's summary page; never fails the build.
