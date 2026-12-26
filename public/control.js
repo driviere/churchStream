@@ -507,7 +507,7 @@ function Plan({ s, locked, selectedKey, onOpen, onEdit, onNewSong, onNewText, on
           ['Text or announcements', 'Words you type; can change by themselves', onNewText],
           ['Responsive reading', 'Leader and congregation take turns', onNewResponsive],
           ['Paste a reading', 'A translation you don’t have installed, e.g. NRSV', onNewPasted],
-          ['Slides', 'PowerPoint, PDF or pictures', onNewSlides],
+          ['Slides', 'PowerPoint, PDF, pictures or GIFs', onNewSlides],
           ['Countdown', 'Before the service, with announcements', onNewCountdown],
           // Sunset times needs the church's location (Settings → General).
           ...(s.sabbath ? [['Sunset times', 'When this Sabbath ends and the next begins', onNewSunset]] : []),
@@ -535,7 +535,7 @@ const SlideCard = ({ slide, i, item, s, isLive, isNext, onClick, onBackground })
       ${words && html`<span class="slide-words" dangerouslySetInnerHTML=${{ __html: words }}></span>`}
     </button>
     ${onBackground && html`<button class="bg-btn" title="Background for this slide" aria-label=${'Background for slide ' + (i + 1)} onClick=${onBackground}>${icons.image()}</button>`}
-    <div class="meta"><span class="lbl">${slide.label || (item.kind === 'bible' ? slide.ref : `Slide ${i + 1}`)}${slide.background ? html` <span class="own-bg" title="This slide has its own background">●</span>` : ''}</span>
+    <div class="meta"><span class="lbl">${slide.label || (item.kind === 'bible' ? slide.ref : `Slide ${i + 1}`)}${slide.background ? html` <span class="own-bg" title="This slide has its own background">●</span>` : ''}${slide.video ? html` <span title="The video on this slide plays when it is shown">▶ Video</span>` : ''}</span>
       ${isLive ? html`<span class="tag live">ON SCREEN</span>` : isNext ? html`<span class="tag next">NEXT</span>` : html`<span class="tag num">${i + 1}</span>`}</div>
   </div>`;
 };
@@ -576,6 +576,7 @@ function Slides({ s, item, onShowSlide, onAdd, onEdit, inPlan, active, onBackgro
         </div>`;
       })()}
       ${live && !isLiveItem && html`<div class="jump">${icons.radio()}<span class="grow">On screen now: <b>${live.item.title}</b></span><button class="btn small" onClick=${() => onShowSlide(null)}>Go to it</button></div>`}
+      ${isLiveItem && live.item.slides[liveIdx] && live.item.slides[liveIdx].video && html`<${SlideVideoBar} s=${s} item=${live.item} video=${live.item.slides[liveIdx].video} />`}
       ${item.kind === 'media' ? html`<${MediaPanel} key=${item.key} s=${s} item=${item} isLive=${isLiveItem} onShow=${() => onShowSlide(0)} />` : html`
       <div class="slides-scroll"><div class="slides">
         ${item.slides.map((sl, i) => html`<${SlideCard} key=${i} slide=${sl} i=${i} item=${item} s=${s} isLive=${i === liveIdx} isNext=${isLiveItem && i === liveIdx + 1} onClick=${() => onShowSlide(i)} onBackground=${inPlan ? () => onBackground(i) : null} />`)}
@@ -1251,6 +1252,30 @@ function FilePanel({ s, item, isLive, onShow }) {
   </div>`;
 }
 
+// Controls for the video on the slide that is on screen (from a PowerPoint file).
+function SlideVideoBar({ s, item, video }) {
+  const now = s.media && s.media.now;
+  const playing = now && String(now.id).startsWith(item.key + '#') ? now : null;
+  const paused = !!(playing && playing.paused);
+  const [, tick] = useState(0);
+  useEffect(() => { if (!playing || paused) return undefined; const id = setInterval(() => tick((x) => x + 1), 500); return () => clearInterval(id); }, [playing && playing.startedAt, paused]);
+  const skew = s.now - (s.receivedAt || s.now);
+  const elapsed = playing ? ((paused ? playing.pausedAt : Date.now() + skew) - playing.startedAt) / 1000 : 0;
+  const dur = video.duration || 0;
+  const shown = video.loop && dur ? elapsed % dur : Math.min(elapsed, dur || elapsed);
+  const ctl = (body) => api('/api/media/control', body).catch(fail);
+  return html`<div class="media-bar" style="padding-bottom:12px" role="group" aria-label="Video on this slide">
+    ${playing
+      ? html`${paused
+          ? html`<button class="btn primary" onClick=${() => ctl({ action: 'resume' })}>${icons.play()} Resume</button>`
+          : html`<button class="btn" onClick=${() => ctl({ action: 'pause' })}>${icons.pause()} Pause</button>`}
+             <button class="btn" onClick=${() => ctl({ action: 'stop' })}>${icons.stop()} Stop video</button>
+             <button class="btn ghost" onClick=${() => ctl({ action: 'restart' })}>From the start</button>`
+      : html`<button class="btn primary" onClick=${() => ctl({ action: 'play' })}>${icons.play()} Play video</button>`}
+    <${Scrubber} shown=${shown} dur=${dur} loop=${video.loop} onSeek=${(t) => ctl({ action: 'seek', at: t })} />
+  </div>`;
+}
+
 function uploadClip(file, onProgress) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
@@ -1460,12 +1485,13 @@ async function uploadSlideImage(blob) {
 }
 
 const PPT_RE = /\.(pptx|ppt|ppsx|pps|pptm|odp|key)$/i;
-const SLIDE_ACCEPT = '.pptx,.ppt,.ppsx,.pps,.pptm,.odp,.key,application/pdf,.pdf,image/png,image/jpeg,image/webp';
+const SLIDE_ACCEPT = '.pptx,.ppt,.ppsx,.pps,.pptm,.odp,.key,application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,.gif';
 function SlidesImport({ onClose, onAdd, onShow, initial, onSave }) {
   const editing = !!(initial && onSave);
   const [title, setTitle] = useState(editing ? initial.title : '');
-  const [slides, setSlides] = useState(editing ? initial.slides.filter((sl) => sl.image).map((sl) => ({ label: sl.label || '', text: '', image: sl.image })) : []);
+  const [slides, setSlides] = useState(editing ? initial.slides.filter((sl) => sl.image).map((sl) => ({ label: sl.label || '', text: '', image: sl.image, video: sl.video })) : []);
   const [busy, setBusy] = useState('');
+  const [notes, setNotes] = useState([]); // videos in a PowerPoint file that can't play
   const [auto, setAuto] = useState((editing && initial.autoAdvance) || 0);
   const move = (i, d) => { const j = i + d; if (j < 0 || j >= slides.length) return; const next = slides.slice(); [next[i], next[j]] = [next[j], next[i]]; setSlides(next); };
   // A PDF (bytes) → slide pictures, 1920 px wide.
@@ -1499,7 +1525,17 @@ function SlidesImport({ onClose, onAdd, onShow, initial, onSave }) {
           setBusy(`Opening ${f.name} in PowerPoint… (this can take a minute)`);
           const res = await fetch('/api/convert/presentation?' + new URLSearchParams({ name: f.name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
           if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'The presentation could not be opened.'); }
+          const first = out.length;
           await renderPdf(new Uint8Array(await res.arrayBuffer()), out);
+          setBusy('Looking for videos in the slides… (long ones can take a few minutes)');
+          const found = await get('/api/convert/videos', { id: res.headers.get('X-Videos') || '' });
+          // Hidden slides may be left out of the pictures: match by how many there are.
+          const pages = out.length - first;
+          const by = pages === found.total ? 'page' : pages === found.visible ? 'visiblePage' : '';
+          if (by) for (const v of found.videos) { if (v[by] >= 0) out[first + v[by]] = { ...out[first + v[by]], video: v.video }; }
+          else if (found.videos.length) found.notes.push('The videos could not be matched to their slides. Add them with + Add → Video, music or YouTube.');
+          if (found.notes.length) setNotes((n) => [...n, ...found.notes]);
+          setSlides([...out]);
         } else if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
           setBusy('Opening ' + f.name + '…');
           await renderPdf(new Uint8Array(await f.arrayBuffer()), out);
@@ -1525,18 +1561,19 @@ function SlidesImport({ onClose, onAdd, onShow, initial, onSave }) {
       <button class="btn primary" disabled=${!ready} onClick=${() => { onShow(item()); onClose(); }}>Show now</button>`;
   const dirty = useChanged(title, slides.map((x) => x.image), auto);
   return html`<${Modal} wide dirty=${dirty && !busy} title=${editing ? 'Edit slides' : 'Slides'} onClose=${onClose} footer=${footer}>
-    <div class="note" style="margin-bottom:14px">Pick a <b>PowerPoint</b> file, a PDF, or pictures (one per slide). You can also drop them here. PowerPoint on this computer opens the file, so the slides look exactly the same. Animations, videos and sounds inside it don't carry over. From Google Slides, choose File → Download → PDF.</div>
+    <div class="note" style="margin-bottom:14px">Pick a <b>PowerPoint</b> file, a PDF, pictures or GIFs (one per slide). You can also drop them here. PowerPoint on this computer opens the file, so the slides look exactly the same. Videos inside a .pptx file play when their slide is shown. Animations and sounds don't carry over. From Google Slides, choose File → Download → PDF.</div>
     <div class="row wrap" style="margin-bottom:12px" onDragOver=${(e) => e.preventDefault()} onDrop=${onDrop}>
-      <button class="btn primary" disabled=${!!busy} onClick=${pick}>${icons.plus()} ${slides.length ? 'Add more…' : 'Choose PowerPoint, PDF or pictures…'}</button>
+      <button class="btn primary" disabled=${!!busy} onClick=${pick}>${icons.plus()} ${slides.length ? 'Add more…' : 'Choose PowerPoint, PDF, pictures or GIFs…'}</button>
       ${busy && html`<span class="muted">${busy}</span>`}
       ${slides.length > 0 && !busy && html`<span class="muted">${slides.length} slide${slides.length === 1 ? '' : 's'} ready</span>`}
     </div>
+    ${notes.length > 0 && html`<div class="note" style="margin-bottom:14px">${notes.map((n) => html`<div>${n}</div>`)}</div>`}
     <div class="two" style="gap:10px">
       <div class="field"><label class="label">Name in the order of service</label><input class="input" value=${title} placeholder="e.g. Sermon — The Good Shepherd" onInput=${(e) => setTitle(e.target.value)} /></div>
       <div class="field"><label class="label">Change slides automatically</label><select class="select" value=${auto} onChange=${(e) => setAuto(+e.target.value)}>${AUTO_CHOICES.map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></div>
     </div>
     ${slides.length > 0 && html`<div class="bg-grid" style="max-height:340px;overflow:auto;padding:4px">${slides.map((sl, i) => html`<div class="bg-tile" key=${i}>
-      <div class="bg-thumb" style=${`background:#000 url("${bgInfo(sl.image).url}") center/contain no-repeat;cursor:default`}></div>
+      <div class="bg-thumb" style=${`background:#000 url("${bgInfo(sl.image).url}") center/contain no-repeat;cursor:default;position:relative`}>${sl.video && html`<span class="tag" style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.75);color:#fff">▶ Video</span>`}</div>
       <div class="row" style="justify-content:space-between;gap:2px"><span class="bg-name">${i + 1}</span>
         <span class="row" style="gap:2px">
           <button class="btn ghost small" disabled=${i === 0} title="Move earlier" aria-label=${'Move slide ' + (i + 1) + ' earlier'} onClick=${() => move(i, -1)}>‹</button>

@@ -1,4 +1,4 @@
-import { connect, fitText, textSizes, slideHtml, escapeHtml, currentSlide, bgInfo, effectiveBg, countdownParts, logoParts, logoHtml, themeClasses, clockText, clockDate } from '/shared.js';
+import { connect, fitText, textSizes, slideHtml, escapeHtml, currentSlide, bgInfo, effectiveBg, countdownParts, logoParts, logoHtml, themeClasses, slideVideoBox, clockText, clockDate } from '/shared.js';
 
 const $ = (id) => document.getElementById(id);
 const layers = [$('layerA'), $('layerB')];
@@ -329,9 +329,15 @@ function render(state) {
   const playing = state.media && state.media.now;
   const isMedia = !!(item && item.kind === 'media' && item.media);
   const mediaOn = isMedia && playing && playing.id === item.key;
-  syncPlayer($('vid').firstElementChild, mediaOn && item.media.type === 'video' && !state.black ? item.media : null, playing, state, true);
+  // A video on a slide (from PowerPoint) plays at its place, over the slide's picture.
+  const sv = pic && slide.video && playing && String(playing.id).startsWith(item.key + '#') ? slide.video : null;
+  const box = sv ? slideVideoBox(sv, $('screen').clientWidth, $('screen').clientHeight) : null;
+  for (const k of ['left', 'top', 'width', 'height']) $('vid').style[k] = box ? box[k] + 'px' : '';
+  $('vid').classList.toggle('on-slide', !!sv);
+  const showVid = !state.black && (sv ? true : mediaOn && item.media.type === 'video');
+  syncPlayer($('vid').firstElementChild, !showVid ? null : sv ? { file: sv.file, loop: sv.loop, room: !sv.muted } : item.media, playing, state, true);
   syncPlayer($('aud'), mediaOn && item.media.type === 'audio' && item.media.room !== false ? item.media : null, playing, state, false);
-  $('vid').classList.toggle('hidden', !(mediaOn && item.media.type === 'video' && !state.black && !state.logo));
+  $('vid').classList.toggle('hidden', !(showVid && !state.logo));
   syncMusic(state);
   syncYouTube(state, item, playing);
   showText(hideText || isCount || pic || isMedia ? null : slide, item && item.kind === 'bible', theme.textScale || 1, tcls, textSizes(theme));

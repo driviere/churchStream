@@ -82,7 +82,7 @@ const slideLabel = (sl, i, item) => (sl && sl.label) || (item && item.kind === '
 // The first words of a slide, for the lists.
 const slideWords = (sl, item) => {
   if (!sl) return '';
-  if (sl.image) return 'Picture';
+  if (sl.image) return sl.video ? '▶ Video' : 'Picture';
   if (item && item.kind === 'media') return item.media && item.media.type === 'audio' ? 'Music' : 'Video';
   if (item && item.kind === 'countdown') return 'Countdown';
   return sl.text || '';

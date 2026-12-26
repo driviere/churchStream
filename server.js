@@ -23,6 +23,7 @@ require('./lib/importers/net').trustSystemCertificates();
 
 const paths = require('./lib/paths');
 const office = require('./lib/office');
+const { extractVideos } = require('./lib/pptx-video');
 const assets = require('./lib/assets');
 const { App } = require('./lib/app');
 const { loadCertificate } = require('./lib/cert');
@@ -32,7 +33,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.otf': 'font/otf', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
 };
 const PAGES = { '/control': 'control.html', '/setup': 'control.html', '/settings': 'control.html', '/display': 'display.html', '/stage': 'stage.html', '/remote': 'remote.html', '/manual': 'manual.html', '/stream': 'control.html' };
 // Pages the projector / stage screens need; everything else requires the password (if one is set).
@@ -130,7 +131,11 @@ function serveAsset(res, key) {
   res.end(buf);
 }
 
+// Presentations opened a moment ago → the videos found in them (lib/pptx-video.js).
+const deckVideos = new Map();
+
 const routes = {
+  'GET /api/convert/videos': async (req, url) => (await deckVideos.get(url.searchParams.get('id'))) || { total: 0, visible: 0, videos: [], notes: [] },
   'GET /api/state': () => ({ ...app.snapshot(), lan: lanAddresses(server.address().port), lanInfo: lanInfo(server.address().port) }),
   'GET /api/search': (req, url) => app.search(url.searchParams.get('q') || ''),
   'GET /api/songs': (req, url) => app.songs.search(url.searchParams.get('q') || '', { limit: 2000, defaultHymnal: app.cfg.hymnal.default }),
@@ -205,7 +210,7 @@ const routes = {
   'POST /api/media/settings': async (req) => { const b = await json(req); return app.mediaSettings(b.key, b.patch || {}); },
   'POST /api/bible/remove': async (req) => app.removeBible((await json(req)).id),
   'POST /api/media': async (req, url) => {
-    const name = app.saveMedia(url.searchParams.get('kind'), await readBody(req), (req.headers['content-type'] || '').split(';')[0], url.searchParams.get('name') || '');
+    const name = app.saveMedia(url.searchParams.get('kind'), await readBody(req, url.searchParams.get('kind') === 'slide' ? 100 * 1024 * 1024 : undefined), (req.headers['content-type'] || '').split(';')[0], url.searchParams.get('name') || '');
     return { ok: true, name };
   },
   'POST /api/media/remove': async (req) => { const { kind } = await json(req); app.updateConfig({ theme: { [kind]: '' } }); return { ok: true }; },
@@ -310,8 +315,17 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/convert/presentation') {
       // A PowerPoint file → PDF, made by PowerPoint (or Keynote/LibreOffice) on this computer.
       let r;
-      try { r = await office.presentationToPdf(await readBody(req, 300 * 1024 * 1024), url.searchParams.get('name') || '', { tmpDir: paths.runDir }); } catch (err) { return send(res, 400, { error: err.message }); }
-      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': r.pdf.length, 'Cache-Control': 'no-store', 'X-Converted-By': r.via });
+      let id = '';
+      const name = url.searchParams.get('name') || '';
+      try {
+        const buf = await readBody(req, 1024 * 1024 * 1024);
+        r = await office.presentationToPdf(buf, name, { tmpDir: paths.runDir });
+        // The videos in it are prepared while the control panel draws the slides; it asks for them next.
+        id = require('crypto').randomUUID();
+        deckVideos.set(id, extractVideos(buf, name, { mediaDir: paths.mediaDir, ffmpegPath: app.ffmpeg && app.ffmpeg.path }));
+        setTimeout(() => deckVideos.delete(id), 60 * 60000).unref();
+      } catch (err) { return send(res, 400, { error: err.message }); }
+      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': r.pdf.length, 'Cache-Control': 'no-store', 'X-Converted-By': r.via, 'X-Videos': id });
       return res.end(r.pdf);
     }
     if (req.method === 'GET' && p === '/api/songs/export') {

@@ -119,6 +119,14 @@ export function bgInfo(value) {
   return { url: `/media/${encodeURIComponent(file)}`, light: false, photo: true };
 }
 
+// Where a slide's video (from PowerPoint) goes on a screen of W × H pixels: the slide's picture
+// is fitted in the middle, and the video keeps its place on it (lib/media.js does the same).
+export function slideVideoBox(v, W, H) {
+  const w = Math.min(W, H * v.aspect);
+  const h = w / v.aspect;
+  return { left: (W - w) / 2 + v.x * w, top: (H - h) / 2 + v.y * h, width: v.w * w, height: v.h * h };
+}
+
 // Which background a slide uses: its own, else its item's, else the general default.
 export function effectiveBg(slide, item, theme) {
   return (slide && slide.background) || (item && item.background) || (theme && theme.background) || '';
