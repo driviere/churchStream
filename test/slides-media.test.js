@@ -124,6 +124,21 @@ test('stream: a GIF slide gives moving pictures, fitted on black, and stops with
   assert.ok(pixel(raw, 640, 40, 180).every((c) => c < 20));
 });
 
+test('a video with no sound plays for its whole length before the stream has ever run', { skip: NO_FFMPEG, timeout: 20000 }, async () => {
+  const { MediaRelay } = require('../lib/media');
+  const clip = make(path.join(tmp(), 'c.mp4'), '-i', 'color=red:s=320x240:r=30:d=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p');
+  const relay = await new MediaRelay({ ffmpegPath: 'ffmpeg' }).ready;
+  const t = Date.now();
+  relay.play({ id: 'x', kind: 'video', path: clip, title: 'x' });
+  const { error } = await new Promise((r) => relay.once('ended', r));
+  // FFmpeg reads a little ahead; the clip leaves the screen when the last of it has played.
+  while (relay.now) await new Promise((r) => setTimeout(r, 20));
+  const took = Date.now() - t;
+  relay.close();
+  assert.equal(error, '');
+  assert.ok(took > 1700, `ended after ${took} ms`);
+});
+
 // Slides 0 and 2 are plain; slide 1 has a video.
 function fakeApp() {
   const plays = [];
