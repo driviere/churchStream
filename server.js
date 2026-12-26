@@ -4,7 +4,6 @@
 // One small Node process (no dependencies) + one FFmpeg process.
 const http = require('http');
 const https = require('https');
-const os = require('os');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -28,6 +27,8 @@ const assets = require('./lib/assets');
 const { App } = require('./lib/app');
 const { loadCertificate } = require('./lib/cert');
 const { bootOk } = require('./lib/packs');
+const lan = require('./lib/lan');
+const firewall = require('./lib/firewall');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -42,24 +43,8 @@ const OPEN = [/^\/(display|stage|manual)$/, /^\/stream\.mjpeg$/, /^\/manual\.md$
 const app = new App();
 const clients = new Set();
 
-// Addresses other devices on the church network can use, best first: real Wi-Fi/Ethernet
-// before virtual adapters (Hyper-V, VirtualBox, VPNs) and "no network" 169.254.x addresses.
-function lanInfo(port) {
-  const out = [];
-  for (const [name, list] of Object.entries(os.networkInterfaces())) {
-    for (const a of list || []) {
-      if (a.family !== 'IPv4' && a.family !== 4) continue;
-      if (a.internal) continue;
-      let score = 0;
-      if (/^169\.254\./.test(a.address)) score -= 100;
-      if (/vethernet|virtual|vmware|vbox|hyper-v|docker|wsl|tailscale|zerotier|vpn|tun|tap|loopback|bluetooth/i.test(name)) score -= 50;
-      if (/wi-?fi|wlan|wireless|ethernet|^en|^eth|^wl/i.test(name)) score += 10;
-      if (/^(192\.168|10)\./.test(a.address)) score += 5;
-      out.push({ url: `http://${a.address}:${port}`, ip: a.address, name, score });
-    }
-  }
-  return out.sort((x, y) => y.score - x.score).map(({ score, ...r }) => r);
-}
+// Addresses other devices on the church network can use, best first (lib/lan.js).
+const lanInfo = (port) => lan.addresses().map((a) => ({ url: `http://${a.ip}:${port}`, ...a }));
 const lanAddresses = (port) => lanInfo(port).map((x) => x.url);
 
 function send(res, status, body, type = 'application/json') {
@@ -134,9 +119,23 @@ function serveAsset(res, key) {
 // Presentations opened a moment ago → the videos found in them (lib/pptx-video.js).
 const deckVideos = new Map();
 
+// The installed program on Windows can open the firewall for phones (lib/firewall.js).
+const canAllowPhones = process.platform === 'win32' && paths.isSea;
+let allowing = null;
+
 const routes = {
   'GET /api/convert/videos': async (req, url) => (await deckVideos.get(url.searchParams.get('id'))) || { total: 0, visible: 0, videos: [], notes: [] },
-  'GET /api/state': () => ({ ...app.snapshot(), lan: lanAddresses(server.address().port), lanInfo: lanInfo(server.address().port) }),
+  'GET /api/state': async () => {
+    await lan.refresh();
+    return { ...app.snapshot(), lan: lanAddresses(server.address().port), lanInfo: lanInfo(server.address().port), canAllowPhones };
+  },
+  // Windows shows its permission question on this computer's screen, so only from here.
+  'POST /api/firewall/allow': (req) => {
+    if (!canAllowPhones) throw new Error('This is only for ChurchStream on Windows.');
+    if (!lan.isThisComputer(req.socket.remoteAddress)) throw new Error('Do this on the computer that runs ChurchStream.');
+    allowing = allowing || firewall.allow().finally(() => { allowing = null; });
+    return allowing;
+  },
   'GET /api/search': (req, url) => app.search(url.searchParams.get('q') || ''),
   'GET /api/songs': (req, url) => app.songs.search(url.searchParams.get('q') || '', { limit: 2000, defaultHymnal: app.cfg.hymnal.default }),
   'GET /api/song': (req, url) => { const sg = app.songs.get(url.searchParams.get('id')); return sg ? { ...sg, slides: app.fit(sg.slides, 'song').slides } : { error: 'Song not found' }; },
@@ -218,7 +217,7 @@ const routes = {
   'POST /api/program-image': async (req, url) => ({ ok: true, updated: app.saveProgramImage(await readBody(req, 4 * 1024 * 1024), url.searchParams.get('key') || '', url.searchParams.get('at')) }),
   'POST /api/backgrounds/delete': async (req) => { app.deleteBackground((await json(req)).id); return { ok: true }; },
   // The phone camera addresses (for the QR codes), behind the password.
-  'GET /api/phone-camera/info': () => phoneInfo(),
+  'GET /api/phone-camera/info': async () => { await lan.refresh(); return phoneInfo(); },
   // The studio on the stream page: scenes, Preview → Program, transitions.
   'GET /api/studio': () => app.studioInfo(),
   'POST /api/studio/preview': async (req) => app.studioPreview((await json(req)).id),
@@ -243,7 +242,7 @@ function phoneInfo() {
   const port = httpsServer && httpsServer.listening ? httpsServer.address().port : null;
   const ips = lanInfo(0).map((x) => x.ip);
   const link = (ip, cam) => `https://${ip}:${port}/phone-camera?cam=${cam}&k=${app.cfg.phoneToken}`;
-  return { port, error: port ? '' : httpsError || 'The phone camera page isn’t running.', ips, cam1: ips.map((ip) => link(ip, 1)), cam2: ips.map((ip) => link(ip, 2)), cam3: ips.map((ip) => link(ip, 3)), cam4: ips.map((ip) => link(ip, 4)) };
+  return { port, canAllowPhones, error: port ? '' : httpsError || 'The phone camera page isn’t running.', ips, cam1: ips.map((ip) => link(ip, 1)), cam2: ips.map((ip) => link(ip, 2)), cam3: ips.map((ip) => link(ip, 3)), cam4: ips.map((ip) => link(ip, 4)) };
 }
 
 async function phoneRequest(req, res) {
@@ -374,7 +373,8 @@ function listen(port, attempts = 10) {
     console.error(err.message);
     process.exit(1);
   });
-  server.listen(port, '0.0.0.0', () => {
+  server.listen(port, '0.0.0.0', async () => {
+    await lan.refresh();
     const p = server.address().port;
     const local = `http://localhost:${p}`;
     console.log('');

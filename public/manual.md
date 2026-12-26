@@ -294,7 +294,7 @@ Tips:
 - If the phone leaves the Wi-Fi or the page is closed, the stream shows "Waiting for the phone camera" instead of freezing, and the picture comes back by itself when the phone reconnects.
 - The phone sends pictures only; the sound still comes from your microphone or sound desk.
 - **New address** makes a new QR code, so phones using the old one stop sending.
-- On Windows, allow ChurchStream through the firewall when asked, so phones can connect. The camera page uses port 8443.
+- On Windows, allow ChurchStream through the firewall when asked, so phones can connect. If the page doesn't load on the phone, press **Let phones connect** under the QR code. The camera page uses port 8443.
 
 ### What the stream shows
 In the **Live stream** card, choose:
@@ -390,7 +390,9 @@ If a control panel password is set (Settings → General), the remote and contro
 
 **Not connecting?**
 - Check the phone is on the same Wi-Fi as the computer.
-- Allow ChurchStream through the Windows firewall, or set the Wi-Fi to a **Private** network in Windows settings.
+- On Windows, press **Let phones connect** in **Settings → Phones & tablets**, on the computer that runs ChurchStream, and choose **Yes** when Windows asks. This lets devices on the same network through the Windows firewall. If the computer has another firewall (some antivirus programs do), allow ChurchStream there too.
+- If the page lists more than one network connection, try the other addresses.
+- Guest Wi-Fi often keeps devices apart, even on the same network name. Use the main Wi-Fi for both, or ask whoever manages the router to turn off "client isolation" (or "AP isolation"). Turn off any VPN on the phone and the computer.
 - If the address changes from week to week, ask whoever manages the router to give the computer a fixed address (a "DHCP reservation").
 
 ---
@@ -461,7 +463,7 @@ Paste a YouTube link in **+ Add → Video, music or YouTube** and click **Find**
 | **YouTube says "no data"** | Wait 20–30 seconds after going live; check that the YouTube key is current in YouTube Studio. |
 | **"The computer is struggling to keep up"** | Choose *Low bandwidth* quality in Settings → YouTube & Facebook, close other programs, and plug the laptop in. |
 | **A hymnal or Bible won't download, but websites work** | The message says why. ChurchStream trusts the same security certificates as your browser and tries a second download address by itself. If it still fails: allow **ChurchStream** in your antivirus (its *web protection* or *HTTPS scanning*) or the church's content filter, or turn that feature off while you download. A network that needs a proxy server isn't supported yet: download at home or on another network. |
-| **Phone can't connect** | Same Wi-Fi as the computer; allow ChurchStream in the Windows firewall, or set the network to Private. |
+| **Phone can't connect** | Same Wi-Fi as the computer, not a guest Wi-Fi; on Windows, press **Let phones connect** in **Settings → Phones & tablets**. |
 | **The projector opened on the wrong screen** | Settings → Projector, pick the other display, then **Show test on projector**. |
 | **Something else** | Click **Details** on the banner, or open Settings → Advanced, then **Copy** the log and share it when asking for help. |
 

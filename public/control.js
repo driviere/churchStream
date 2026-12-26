@@ -2434,6 +2434,18 @@ function ExtraCamera({ s, devs, n }) {
   </div>`;
 }
 
+// Windows: open the firewall for phones (lib/firewall.js). Only on the computer itself.
+function AllowPhones() {
+  const [busy, setBusy] = useState(false);
+  const go = () => {
+    setBusy(true);
+    api('/api/firewall/allow', {}).then(() => toast('Windows now lets phones connect. Scan the code again.')).catch(fail).finally(() => setBusy(false));
+  };
+  return html`<div class="note" style="margin-top:10px"><b>Page not loading on the phone?</b> Windows is probably blocking it.
+    <div style="margin-top:8px"><button class="btn small" disabled=${busy} onClick=${go}>${busy ? 'Answer the Windows question…' : 'Let phones connect'}</button></div>
+    <div class="hint">Press this on the computer that runs ChurchStream and choose <b>Yes</b> when Windows asks. Only devices on the same network are let in.</div></div>`;
+}
+
 // A phone as a camera: scan the QR code with the phone, allow the camera, done.
 function PhoneCamSetup({ s, cam }) {
   const [info, setInfo] = useState(null);
@@ -2460,6 +2472,7 @@ function PhoneCamSetup({ s, cam }) {
       <button class="btn small ghost" onClick=${() => (navigator.clipboard ? navigator.clipboard.writeText(link).then(() => toast('Link copied')) : Promise.reject(new Error('Copy is not available here'))).catch(fail)}>Copy link</button>
       <button class="btn small ghost" onClick=${renew}>New address</button>
     </div>
+    ${info.canAllowPhones && html`<${AllowPhones} />`}
     <div class="hint">If the phone drops off the Wi-Fi, the stream shows “Waiting for the phone camera” and the picture comes back by itself.</div>`}
   </div>`;
 }
@@ -2870,7 +2883,8 @@ function QrCode({ text, size = 168 }) {
 
 function SectionDevices({ s }) {
   const [info, setInfo] = useState(null);
-  const load = () => get('/api/state').then((d) => setInfo(d.lanInfo || [])).catch(fail);
+  const [phones, setPhones] = useState(false);
+  const load = () => get('/api/state').then((d) => { setInfo(d.lanInfo || []); setPhones(!!d.canAllowPhones); }).catch(fail);
   useEffect(() => { load(); }, []);
   const [pick, setPick] = useState(0);
   const list = info || [];
@@ -2897,6 +2911,7 @@ function SectionDevices({ s }) {
         ${list.length > 1 && html`<div class="hint">This computer has ${list.length} network connections. If the address above doesn’t work, try:
           ${list.map((x, i) => i !== pick && html` <button class="btn small ghost" onClick=${() => setPick(i)}>${x.ip} <span class="muted">(${x.name})</span></button>`)}</div>`}
       </div>
+      ${phones && html`<${AllowPhones} />`}
       <div class="lan-pages">${pages.map(([name, url, hint]) => html`<div class="lan-page" key=${name}>
         <${QrCode} text=${url} />
         <div class="grow"><b>${name}</b><div class="lan-url">${url}</div><div class="hint">${hint}</div>
@@ -2907,7 +2922,8 @@ function SectionDevices({ s }) {
         <ul style="margin:8px 0 0;padding-left:20px;line-height:1.6">
           <li>${s.platform === 'darwin'
             ? html`Not loading? If the Mac asked whether ChurchStream may accept incoming network connections, choose <b>Allow</b> (System Settings → Network → Firewall → Options).`
-            : html`Not loading? Windows may be blocking it: the first time ChurchStream started, Windows asked to allow it on networks. Choose <b>Allow</b> (or set the church Wi-Fi to a <b>Private</b> network in Windows settings).`}</li>
+            : html`Not loading? Windows may be blocking it. ${phones ? html`Press <b>Let phones connect</b> above.` : html`Allow ChurchStream in the Windows firewall, for Private and Public networks.`} If the computer has another firewall (some antivirus programs do), allow ChurchStream there too.`}</li>
+          <li>Still not loading? <b>Guest Wi-Fi</b> often keeps devices apart, even on the same network name. Use the main Wi-Fi for both, or ask whoever manages the router to turn off “client isolation” (or “AP isolation”). Turn off any VPN on the phone and this computer.</li>
           <li>The address can change when the computer reconnects. To keep it the same every week, ask whoever manages the router to give this computer a fixed address (a “DHCP reservation”).</li>
           <li>${s.config.controlPassword ? 'The control panel asks for the password set in General. The stage screen and projector never do.' : 'Anyone on this Wi-Fi can open the control panel. If visitors use the same Wi-Fi, set a password in General.'}</li>
         </ul>

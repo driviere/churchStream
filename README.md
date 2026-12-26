@@ -190,7 +190,7 @@ On a Mac:
 - this computer's address;
 - QR codes for the control panel, the stage screen and the projector.
 
-Scan one with a phone on the **same Wi-Fi**. The stage screen (`/stage`) shows musicians the current and next slide and a clock. If a phone can't connect, allow ChurchStream through the Windows firewall, or set the Wi-Fi to a *Private* network.
+Scan one with a phone on the **same Wi-Fi**. The stage screen (`/stage`) shows musicians the current and next slide and a clock. If a phone can't connect on Windows, press **Let phones connect** on that page; also check that neither device is on a guest Wi-Fi, which often keeps devices apart.
 
 ## Videos, music and slides
 
@@ -290,7 +290,7 @@ ChurchStream is not an official product of, or endorsed by, the General Conferen
 | “Upload is too slow” | Use **Low bandwidth**, use a wired network cable, or stream to one platform. |
 | Projector window on the wrong screen | Settings → Projector → choose the display, then **Open projector window** again. |
 | A hymnal or Bible won't download, but websites work | The message says why. Allow ChurchStream in your antivirus's web protection (HTTPS scanning) or the content filter, or download on another network. ChurchStream already trusts the computer's certificates and tries a second address (jsDelivr) when GitHub's file server is blocked. |
-| Tablet can't connect | Make sure the tablet is on the same Wi-Fi, and allow ChurchStream through Windows Firewall (Private networks). |
+| Tablet can't connect | Make sure the tablet is on the same Wi-Fi, not a guest Wi-Fi. On Windows, press **Let phones connect** in Settings → Phones & tablets. |
 
 Click **Details** on any red banner, or open Settings → Advanced, to see the log. **Copy** puts it on the clipboard so you can share it when asking for help. You can also choose the video encoder manually there.
 
