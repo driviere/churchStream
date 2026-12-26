@@ -4,7 +4,7 @@
 //
 //   node scripts/test-update.js <program> <newer app pack zip> [port]
 //
-//   <program>  the built ChurchStream (ChurchStream.exe, the Linux test program, or
+//   <program>  the built ChurchStream (ChurchStream.exe, the Linux test app, or
 //              ChurchStream.app: then it is opened like a user would, with its data in
 //              ~/ChurchStream-data, and Restart goes through the app's own launcher)
 //   <zip>      an app pack of a newer version (build-exe.js --pack-only --version 9.9.9)
@@ -63,7 +63,8 @@ function start() {
   }
   const env = { ...process.env, CHURCHSTREAM_DATA: DATA, ...ENV() };
   delete env.CHURCHSTREAM_PACK;
-  child = spawn(PROGRAM, ['--port', String(PORT)], { cwd: path.dirname(PROGRAM), env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  // (CI's Linux machines don't allow Chromium's sandbox; on Linux run this under xvfb-run.)
+  child = spawn(PROGRAM, [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--port', String(PORT)], { cwd: path.dirname(PROGRAM), env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
   child.stderr.on('data', (d) => { out += d; });

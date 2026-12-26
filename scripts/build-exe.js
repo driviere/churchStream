@@ -2,7 +2,9 @@
 'use strict';
 // Build the portable Windows release:
 //
-//   dist/ChurchStream/ChurchStream.exe     ← Node.js single executable with the app inside
+//   dist/ChurchStream/ChurchStream.exe     ← the desktop app (Electron: Chromium and Node)
+//   dist/ChurchStream/resources/app/       ← its windows (desktop/) and the server's loader
+//   dist/ChurchStream/resources/builtin/   ← ChurchStream's own code, web pages and default data
 //   dist/ChurchStream/ffmpeg/ffmpeg.exe    ← FFmpeg (GPL build, with its licence)
 //   dist/ChurchStream/README.txt
 //   dist/ChurchStream-win-x64.zip
@@ -12,14 +14,15 @@
 //   dist/ffmpeg-<target>.zip (+ .json)     ← the FFmpeg on its own, with its id (the updater
 //                                            downloads it only when the id changes)
 //
-// The program's "main" is a small loader (scripts/launcher.cjs) that runs the built-in app pack,
-// or a newer one the updater downloaded (lib/updater.js, lib/packs.js).
+// The server is started by a small loader (desktop/engine.js) that runs the built-in app pack,
+// or a newer one the updater downloaded (lib/updater.js, lib/packs.js). Which Electron, and
+// its checksums, are in desktop/electron.json.
 //
 // Works on Windows, Linux or macOS (the exe is always for Windows x64).
 // Options: --no-ffmpeg   skip bundling FFmpeg
 //          --ffmpeg-zip <file>  use a local FFmpeg zip instead of downloading
 //          --pack-only   only the app pack (dist/ChurchStream-app-<version>.zip)
-//          --target linux-x64  a Linux program, without FFmpeg (for testing the loader/updater)
+//          --target linux-x64  a Linux app, without FFmpeg (for testing)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -32,16 +35,14 @@ const BUILD = path.join(ROOT, 'build');
 const DIST = path.join(ROOT, 'dist');
 const APP = path.join(DIST, 'ChurchStream');
 const CACHE = path.join(BUILD, 'cache');
-const NODE_VERSION = process.version; // the SEA blob must match the node.exe version
+const ELECTRON = require('../desktop/electron.json');
 // --version X builds as another version (tests of the updater only).
 const VERSION = (process.argv.includes('--version') && process.argv[process.argv.indexOf('--version') + 1]) || require('../package.json').version;
-const NODE_URL = `https://nodejs.org/dist/${NODE_VERSION}/win-x64/node.exe`;
 // BtbN renames release builds as FFmpeg versions move on, so try the newest names first.
 const FFMPEG_BASE = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/';
 const FFMPEG_CANDIDATES = process.env.FFMPEG_URL ? [process.env.FFMPEG_URL] : [
   'ffmpeg-n8.1-latest-win64-gpl-8.1.zip', 'ffmpeg-n8.0-latest-win64-gpl-8.0.zip', 'ffmpeg-n7.1-latest-win64-gpl-7.1.zip', 'ffmpeg-master-latest-win64-gpl.zip',
 ].map((f) => FFMPEG_BASE + f);
-const FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -93,62 +94,59 @@ async function main() {
     entryPoints: [path.join(ROOT, 'server.js')],
     bundle: true,
     platform: 'node',
-    target: 'node22',
+    target: `node${ELECTRON.node}`,
     format: 'cjs',
     outfile: path.join(BUILD, 'churchstream.cjs'),
-    external: ['node:sea', 'node:sqlite'],
+    external: ['node:sqlite'],
     define: { __CS_VERSION__: JSON.stringify(VERSION) },
     legalComments: 'none',
     logLevel: 'warning',
   });
 
-  step('Bundling the start-up loader');
-  require('esbuild').buildSync({
-    entryPoints: [path.join(ROOT, 'scripts', 'launcher.cjs')],
-    bundle: true,
-    platform: 'node',
-    target: 'node22',
-    format: 'cjs',
-    outfile: path.join(BUILD, 'launcher.cjs'),
-    external: ['node:sea'],
-    legalComments: 'none',
-    logLevel: 'warning',
-  });
+  step('Bundling the desktop app');
+  for (const f of ['main.js', 'engine.js']) {
+    require('esbuild').buildSync({
+      entryPoints: [path.join(ROOT, 'desktop', f)],
+      bundle: true,
+      platform: 'node',
+      target: `node${ELECTRON.node}`,
+      format: 'cjs',
+      outfile: path.join(BUILD, 'desktop', f),
+      external: ['electron'],
+      legalComments: 'none',
+      logLevel: 'warning',
+    });
+  }
 
   step('The app pack (ChurchStream\'s code, web UI and default data)');
   const keys = [...listFiles(path.join(ROOT, 'public'), 'public'), ...listFiles(path.join(ROOT, 'defaults'), 'defaults')];
   fs.writeFileSync(path.join(BUILD, 'assets-manifest.json'), JSON.stringify(keys));
-  const pack = { format: 'churchstream-app', version: VERSION, minRuntime: Number(process.versions.node.split('.')[0]) };
+  const pack = { format: 'churchstream-app', version: VERSION, minRuntime: ELECTRON.node, minShell: ELECTRON.shell };
   fs.writeFileSync(path.join(BUILD, 'pack.json'), JSON.stringify(pack, null, 2));
   console.log(`  ${keys.length} files`);
   const packZip = buildPack(keys);
   console.log(`  ${path.relative(ROOT, packZip)} (${(fs.statSync(packZip).size / 1048576).toFixed(1)} MB)`);
   if (flag('--pack-only')) return;
 
-  step('Embedding the app pack');
-  const assets = { 'assets-manifest.json': path.join(BUILD, 'assets-manifest.json'), 'pack.json': path.join(BUILD, 'pack.json'), 'app/churchstream.cjs': path.join(BUILD, 'churchstream.cjs') };
-  for (const k of keys) assets[k] = path.join(ROOT, k);
-  const seaConfig = {
-    main: path.join(BUILD, 'launcher.cjs'),
-    output: path.join(BUILD, 'sea-prep.blob'),
-    disableExperimentalSEAWarning: true,
-    useSnapshot: false,
-    useCodeCache: false, // code cache is platform-specific; we may be cross-building
-    assets,
-  };
-  fs.writeFileSync(path.join(BUILD, 'sea-config.json'), JSON.stringify(seaConfig, null, 2));
-  execFileSync(process.execPath, ['--experimental-sea-config', path.join(BUILD, 'sea-config.json')], { stdio: 'inherit' });
-
-  if (TARGET === 'linux-x64') return buildLinux();
   if (MAC) return buildMac();
 
-  step(`Creating ChurchStream.exe (Node ${NODE_VERSION})`);
-  const nodeExe = await fetchTo(NODE_URL, path.join(CACHE, `node-${NODE_VERSION}-win-x64.exe`));
+  step(`The desktop app (Electron ${ELECTRON.version}, ${TARGET})`);
+  const zip = await electronZip(TARGET === 'win-x64' ? 'win32-x64' : 'linux-x64');
+  for (const e of readZip(fs.readFileSync(zip))) {
+    if (e.name.endsWith('/') || e.name === 'resources/default_app.asar' || /^locales\/(?!en)/.test(e.name)) continue;
+    const out = path.join(APP, e.name);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, e.read());
+  }
+  fs.mkdirSync(path.join(APP, 'licenses'), { recursive: true });
+  for (const f of ['LICENSE', 'LICENSES.chromium.html']) fs.renameSync(path.join(APP, f), path.join(APP, 'licenses', f));
+  if (TARGET === 'linux-x64') return buildLinux();
+
   const exe = path.join(APP, 'ChurchStream.exe');
-  fs.copyFileSync(nodeExe, exe);
+  fs.renameSync(path.join(APP, 'electron.exe'), exe);
+  addApp(path.join(APP, 'resources'));
   if (process.platform === 'win32') {
-    try { execFileSync('signtool', ['remove', '/s', exe], { stdio: 'ignore' }); } catch { /* signtool is optional */ }
-    // ChurchStream's icon and name (Explorer, the taskbar and Task Manager show these, not Node's).
+    // ChurchStream's icon and name (Explorer, the taskbar and Task Manager show these).
     // rcedit is a Windows program, so this happens only when building on Windows.
     const rcedit = require('rcedit');
     await rcedit(exe, {
@@ -159,10 +157,8 @@ async function main() {
     });
     console.log('  icon and version details set');
   } else {
-    console.log('  (the exe keeps Node\'s icon: its icon can only be set when building on Windows)');
+    console.log('  (the exe keeps Electron\'s icon: its icon can only be set when building on Windows)');
   }
-  const postject = require.resolve('postject/dist/cli.js');
-  execFileSync(process.execPath, [postject, exe, 'NODE_SEA_BLOB', path.join(BUILD, 'sea-prep.blob'), '--sentinel-fuse', FUSE, '--overwrite'], { stdio: 'inherit' });
 
   if (!flag('--no-ffmpeg')) {
     step('Adding FFmpeg');
@@ -192,7 +188,7 @@ async function main() {
   const zipOut = path.join(DIST, 'ChurchStream-win-x64.zip');
   zipDirectory(APP, zipOut, 'ChurchStream');
   const mb = (f) => (fs.statSync(f).size / 1048576).toFixed(1) + ' MB';
-  console.log(`\n✓ ${path.relative(ROOT, exe)} (${mb(exe)})`);
+  console.log(`\n✓ ${path.relative(ROOT, exe)}`);
   console.log(`✓ ${path.relative(ROOT, zipOut)} (${mb(zipOut)})\n`);
 }
 
@@ -228,35 +224,92 @@ function ffmpegPiece(ffDir, id, files) {
   console.log(`  FFmpeg ${id} → ${path.relative(ROOT, out)}`);
 }
 
-// Linux (for testing the loader and updater; churches use Windows or Mac): this Node with the
-// app injected, no FFmpeg.
+// The pinned Electron download for one platform, checked against its SHA-256.
+async function electronZip(platform) {
+  const name = `electron-v${ELECTRON.version}-${platform}.zip`;
+  const file = await fetchTo(`https://github.com/electron/electron/releases/download/v${ELECTRON.version}/${name}`, path.join(CACHE, name));
+  const sum = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  if (sum !== ELECTRON.sha256[platform]) { fs.rmSync(file); throw new Error(`${name} did not match its checksum`); }
+  return file;
+}
+
+// ChurchStream inside an Electron "resources" folder: the desktop part and the built-in pack.
+function addApp(resources) {
+  const dir = path.join(resources, 'app');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of ['main.js', 'engine.js']) fs.copyFileSync(path.join(BUILD, 'desktop', f), path.join(dir, f));
+  fs.copyFileSync(path.join(ROOT, 'assets', 'icon', 'png', 'icon_256.png'), path.join(dir, 'icon.png'));
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'ChurchStream', productName: 'ChurchStream', version: VERSION, main: 'main.js' }, null, 2));
+  fs.cpSync(path.join(BUILD, 'pack'), path.join(resources, 'builtin'), { recursive: true });
+}
+
+// Linux (for testing; churches use Windows or Mac): no FFmpeg.
 function buildLinux() {
   if (process.platform !== 'linux') throw new Error('Build the Linux test program on Linux.');
-  step('Creating ChurchStream for Linux (testing)');
   const bin = path.join(APP, 'ChurchStream');
-  fs.copyFileSync(process.execPath, bin);
-  fs.chmodSync(bin, 0o755);
-  const postject = require.resolve('postject/dist/cli.js');
-  run(process.execPath, [postject, bin, 'NODE_SEA_BLOB', path.join(BUILD, 'sea-prep.blob'), '--sentinel-fuse', FUSE, '--overwrite'], { stdio: 'ignore' });
+  fs.renameSync(path.join(APP, 'electron'), bin);
+  for (const f of ['ChurchStream', 'chrome_crashpad_handler', 'chrome-sandbox']) fs.chmodSync(path.join(APP, f), 0o755);
+  addApp(path.join(APP, 'resources'));
   console.log(`\n✓ ${path.relative(ROOT, bin)}\n`);
 }
 
-// macOS: the official Node binary for the chosen chip with the app injected, ad-hoc signed
-// (Apple Silicon only runs signed code), plus FFmpeg and a double-clickable start script.
-// Must run on a Mac (codesign and ditto are macOS tools).
+// macOS: Electron.app renamed to ChurchStream.app with the app and FFmpeg inside, ad-hoc signed
+// (Apple Silicon only runs signed code). Must run on a Mac (ditto, plutil and codesign).
 async function buildMac() {
   if (process.platform !== 'darwin') throw new Error('Build the Mac version on a Mac (it needs codesign).');
-  const name = `node-${NODE_VERSION}-darwin-${MAC_ARCH}`;
-  step(`Creating ChurchStream for Mac (${MAC_ARCH}, Node ${NODE_VERSION})`);
-  const tgz = await fetchTo(`https://nodejs.org/dist/${NODE_VERSION}/${name}.tar.gz`, path.join(CACHE, name + '.tar.gz'));
-  run('tar', ['-xzf', tgz, '-C', CACHE, `${name}/bin/node`]);
-  const bin = path.join(APP, 'ChurchStream');
-  fs.copyFileSync(path.join(CACHE, name, 'bin', 'node'), bin);
-  fs.chmodSync(bin, 0o755);
-  run('codesign', ['--remove-signature', bin]);
-  const postject = require.resolve('postject/dist/cli.js');
-  run(process.execPath, [postject, bin, 'NODE_SEA_BLOB', path.join(BUILD, 'sea-prep.blob'), '--sentinel-fuse', FUSE, '--macho-segment-name', 'NODE_SEA', '--overwrite']);
-  run('codesign', ['--sign', '-', '--force', bin]);
+  step(`Creating ChurchStream.app (Electron ${ELECTRON.version}, ${MAC_ARCH})`);
+  const zip = await electronZip(`darwin-${MAC_ARCH}`);
+  const tmp = path.join(BUILD, 'electron-mac');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  run('ditto', ['-x', '-k', zip, tmp]); // keeps the links and permissions inside the app
+  const appBundle = path.join(APP, 'ChurchStream.app');
+  run('ditto', [path.join(tmp, 'Electron.app'), appBundle]);
+  fs.mkdirSync(path.join(APP, 'licenses'), { recursive: true });
+  for (const f of ['LICENSE', 'LICENSES.chromium.html']) fs.copyFileSync(path.join(tmp, f), path.join(APP, 'licenses', f));
+  const contents = path.join(appBundle, 'Contents');
+  const res = path.join(contents, 'Resources');
+  fs.rmSync(path.join(res, 'default_app.asar'), { force: true });
+  const setKey = (plist, key, value) => run('plutil', ['-replace', key, '-string', value, plist]);
+  // The program and its helper programs carry ChurchStream's name (Activity Monitor, the Dock).
+  fs.renameSync(path.join(contents, 'MacOS', 'Electron'), path.join(contents, 'MacOS', 'ChurchStream'));
+  for (const kind of ['', ' (GPU)', ' (Plugin)', ' (Renderer)']) {
+    const frameworks = path.join(contents, 'Frameworks');
+    const helper = path.join(frameworks, `ChurchStream Helper${kind}.app`);
+    fs.renameSync(path.join(frameworks, `Electron Helper${kind}.app`), helper);
+    fs.renameSync(path.join(helper, 'Contents', 'MacOS', `Electron Helper${kind}`), path.join(helper, 'Contents', 'MacOS', `ChurchStream Helper${kind}`));
+    const plist = path.join(helper, 'Contents', 'Info.plist');
+    setKey(plist, 'CFBundleExecutable', `ChurchStream Helper${kind}`);
+    setKey(plist, 'CFBundleName', `ChurchStream Helper${kind}`);
+    setKey(plist, 'CFBundleDisplayName', `ChurchStream Helper${kind}`);
+    setKey(plist, 'CFBundleIdentifier', 'org.churchstream.ChurchStream.helper' + kind.replace(/[ ()]+/g, '.').replace(/\.$/, ''));
+  }
+  addApp(res);
+  const plist = path.join(contents, 'Info.plist');
+  setKey(plist, 'CFBundleExecutable', 'ChurchStream');
+  setKey(plist, 'CFBundleIdentifier', 'org.churchstream.ChurchStream');
+  setKey(plist, 'CFBundleName', 'ChurchStream');
+  setKey(plist, 'CFBundleDisplayName', 'ChurchStream');
+  setKey(plist, 'CFBundleShortVersionString', VERSION);
+  setKey(plist, 'CFBundleVersion', VERSION);
+  // Without these, macOS silently blocks the camera and microphone for the app.
+  setKey(plist, 'NSCameraUsageDescription', 'ChurchStream shows and streams your church camera.');
+  setKey(plist, 'NSMicrophoneUsageDescription', 'ChurchStream sends the sound of the service to the live stream and recording.');
+  setKey(plist, 'NSLocalNetworkUsageDescription', 'ChurchStream connects to network cameras and lets phones and tablets on the church Wi-Fi control it.');
+  setKey(plist, 'NSAppleEventsUsageDescription', 'ChurchStream asks PowerPoint or Keynote to open presentations you add to the service.');
+  // The icon: the church's design (assets/icon/png, made by scripts/make-icons.js).
+  try {
+    const set = path.join(BUILD, 'icon', 'ChurchStream.iconset');
+    fs.rmSync(path.dirname(set), { recursive: true, force: true });
+    fs.mkdirSync(set, { recursive: true });
+    const png = (n) => path.join(ROOT, 'assets', 'icon', 'png', `icon_${n}.png`);
+    for (const sz of [16, 32, 128, 256, 512]) {
+      fs.copyFileSync(png(sz), path.join(set, `icon_${sz}x${sz}.png`));
+      fs.copyFileSync(png(sz * 2), path.join(set, `icon_${sz}x${sz}@2x.png`));
+    }
+    execFileSync('iconutil', ['-c', 'icns', '-o', path.join(res, 'churchstream.icns'), set], { stdio: 'ignore' });
+    setKey(plist, 'CFBundleIconFile', 'churchstream.icns');
+    fs.rmSync(path.join(res, 'electron.icns'), { force: true });
+  } catch (err) { console.log('  (standard app icon: ' + err.message.split('\n')[0] + ')'); }
 
   if (!flag('--no-ffmpeg')) {
     step('Adding FFmpeg');
@@ -268,76 +321,25 @@ async function buildMac() {
     const entries = readZip(fs.readFileSync(zipFile));
     const ff = entries.find((e) => /(^|\/)ffmpeg$/.test(e.name));
     if (!ff) throw new Error('ffmpeg not found in ' + zipFile);
-    const ffPath = path.join(APP, 'ffmpeg', 'ffmpeg');
+    const ffPath = path.join(res, 'ffmpeg', 'ffmpeg');
     fs.mkdirSync(path.dirname(ffPath), { recursive: true });
     fs.writeFileSync(ffPath, ff.read(), { mode: 0o755 });
     try { execFileSync('codesign', ['-v', ffPath], { stdio: 'ignore' }); } catch { run('codesign', ['--sign', '-', '--force', ffPath]); }
     // ChurchStream's own build (scripts/build-ffmpeg-mac.sh) brings its licence notes along.
     const lic = entries.find((e) => /(^|\/)LICENSE\.txt$/i.test(e.name));
-    fs.writeFileSync(path.join(APP, 'ffmpeg', 'LICENSE.txt'), lic ? lic.read() :
+    fs.writeFileSync(path.join(res, 'ffmpeg', 'LICENSE.txt'), lic ? lic.read() :
       `This ffmpeg is an unmodified static build of FFmpeg (GPL), from ${ffmpegUrl || path.basename(zipFile)}.\nFFmpeg is licensed under the GNU GPL; source code: https://ffmpeg.org/download.html\n`);
     // ChurchStream's own build: its id is the build script's fingerprint (it changes only when the script does).
     const ours = lic && /built by ChurchStream/.test(lic.read().toString('utf8'));
     const id = ours ? 'cs-' + crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'scripts', 'build-ffmpeg-mac.sh'))).digest('hex').slice(0, 12) : 'other-' + path.basename(ffmpegUrl || zipFile);
-    ffmpegPiece(path.join(APP, 'ffmpeg'), id, ['ffmpeg', 'LICENSE.txt']);
+    ffmpegPiece(path.join(res, 'ffmpeg'), id, ['ffmpeg', 'LICENSE.txt']);
   }
 
-  step('Making ChurchStream.app');
-  // A Mac app (a small AppleScript "stay-open" app) that starts ChurchStream without a
-  // Terminal window. The program and FFmpeg go inside it, so it works even when macOS runs a
-  // freshly downloaded app from a read-only copy; settings and recordings live in
-  // ~/ChurchStream-data. See scripts/mac-app/launcher.applescript.
-  const appBundle = path.join(APP, 'ChurchStream.app');
-  fs.rmSync(appBundle, { recursive: true, force: true });
-  run('osacompile', ['-s', '-o', appBundle, path.join(ROOT, 'scripts', 'mac-app', 'launcher.applescript')]);
-  const res = path.join(appBundle, 'Contents', 'Resources');
-  fs.renameSync(bin, path.join(res, 'ChurchStream'));
-  if (fs.existsSync(path.join(APP, 'ffmpeg'))) fs.renameSync(path.join(APP, 'ffmpeg'), path.join(res, 'ffmpeg'));
-  const plist = path.join(appBundle, 'Contents', 'Info.plist');
-  const version = VERSION;
-  const setKey = (key, value) => run('plutil', ['-replace', key, '-string', value, plist]);
-  setKey('CFBundleIdentifier', 'org.churchstream.ChurchStream');
-  setKey('CFBundleName', 'ChurchStream');
-  setKey('CFBundleDisplayName', 'ChurchStream');
-  setKey('CFBundleShortVersionString', version);
-  setKey('CFBundleVersion', version);
-  // Without these, macOS silently blocks the camera and microphone for the app.
-  setKey('NSCameraUsageDescription', 'ChurchStream shows and streams your church camera.');
-  setKey('NSMicrophoneUsageDescription', 'ChurchStream sends the sound of the service to the live stream and recording.');
-  setKey('NSLocalNetworkUsageDescription', 'ChurchStream connects to network cameras and lets phones and tablets on the church Wi-Fi control it.');
-  setKey('NSAppleEventsUsageDescription', 'ChurchStream asks PowerPoint or Keynote to open presentations you add to the service.');
-  // The icon: the church's design (assets/icon/png, made by scripts/make-icons.js).
-  try {
-    const set = path.join(BUILD, 'icon', 'ChurchStream.iconset');
-    fs.rmSync(path.dirname(set), { recursive: true, force: true });
-    fs.mkdirSync(set, { recursive: true });
-    const png = (n) => path.join(ROOT, 'assets', 'icon', 'png', `icon_${n}.png`);
-    for (const sz of [16, 32, 128, 256, 512]) {
-      fs.copyFileSync(png(sz), path.join(set, `icon_${sz}x${sz}.png`));
-      fs.copyFileSync(png(sz * 2), path.join(set, `icon_${sz}x${sz}@2x.png`));
-    }
-    execFileSync('iconutil', ['-c', 'icns', '-o', path.join(res, 'applet.icns'), set], { stdio: 'ignore' });
-  } catch (err) { console.log('  (standard app icon: ' + err.message.split('\n')[0] + ')'); }
+  step('Signing');
   run('codesign', ['--force', '--deep', '--sign', '-', appBundle]);
   run('codesign', ['--verify', '--deep', appBundle]);
 
-  step('Writing the Terminal start script (a fallback) and README');
-  const start = path.join(APP, 'Start ChurchStream.command');
-  fs.writeFileSync(start, `#!/bin/bash
-# Another way to start ChurchStream, in a Terminal window (useful if the app won't open).
-# Keep this window open during the service; close it (or press Control-C) to stop.
-cd "$(dirname "$0")" || exit 1
-xattr -dr com.apple.quarantine . 2>/dev/null
-DATA="$HOME/ChurchStream-data"
-# Data from an older ChurchStream (next to the program) is brought along once.
-if [ -f ./ChurchStream-data/config.json ] && [ ! -f "$DATA/config.json" ]; then ditto ./ChurchStream-data "$DATA"; fi
-echo ""
-echo "  ChurchStream is starting. Keep this window open during the service."
-echo "  Close it to stop ChurchStream. (You can also just open ChurchStream.app.)"
-echo ""
-cd ChurchStream.app/Contents/Resources || exit 1
-CHURCHSTREAM_DATA="$DATA" exec ./ChurchStream
-`, { mode: 0o755 });
+  step('Writing README.txt');
   fs.writeFileSync(path.join(APP, 'README.txt'), README_MAC);
 
   step('Zipping');
@@ -346,8 +348,7 @@ CHURCHSTREAM_DATA="$DATA" exec ./ChurchStream
   // ditto keeps the executable permissions and signatures that a plain zip would lose.
   run('ditto', ['-c', '-k', '--keepParent', APP, zipOut]);
   const mb = (f) => (fs.statSync(f).size / 1048576).toFixed(1) + ' MB';
-  const appBin = path.join(APP, "ChurchStream.app", "Contents", "Resources", "ChurchStream");
-  console.log(`\n✓ ${path.relative(ROOT, path.join(APP, "ChurchStream.app"))} (program ${mb(appBin)})`);
+  console.log(`\n✓ ${path.relative(ROOT, appBundle)}`);
   console.log(`✓ ${path.relative(ROOT, zipOut)} (${mb(zipOut)})\n`);
 }
 
@@ -367,8 +368,7 @@ Getting started
      - open System Settings → Privacy & Security, scroll down, and click "Open Anyway"
        next to ChurchStream; or
      - in Finder, Control-click ChurchStream.app, choose Open, then Open again.
-3. Your browser opens the setup page. Follow the steps. ChurchStream appears in the
-   Dock while it runs; there's no Terminal window.
+3. ChurchStream opens in its own window. Follow the setup steps.
 4. When macOS asks whether ChurchStream may use the camera and microphone, click OK.
    When it asks whether ChurchStream may accept incoming network connections (or find
    devices on your local network), click Allow, so phones, tablets and network
@@ -376,16 +376,11 @@ Getting started
 
 Every week
 ----------
-- Double-click ChurchStream.app. The control panel opens in your browser.
-- Closed the browser tab? Click ChurchStream in the Dock to open it again.
-- To stop everything: ChurchStream → Quit in the menu bar, or Control-click its Dock
-  icon and choose Quit.
-- For the projector, Google Chrome (free) gives an automatic full-screen window on the
-  projector. Without it the projector page opens in Safari: drag it to the projector
-  and press Control-Command-F.
+- Double-click ChurchStream.app.
+- To stop everything, close the ChurchStream window (or choose ChurchStream → Quit). It
+  asks first if you are live, recording or projecting.
+- The projector opens in its own full-screen window on the second screen.
 - ChurchStream keeps the Mac awake while it's running. Plug the laptop in.
-- "Start ChurchStream.command" is another way to start it, in a Terminal window, if the
-  app ever won't open.
 
 User manual
 -----------
@@ -423,12 +418,13 @@ Getting started
    The first time, Windows may say "Windows protected your PC".
    Click "More info", then "Run anyway". (The app is not code-signed.)
    If Windows Firewall asks, allow access on Private networks so tablets can connect.
-3. Your web browser opens the setup page. Follow the steps.
+3. ChurchStream opens in its own window. Follow the setup steps.
 
 Every week
 ----------
-- Double-click ChurchStream.exe. The control panel opens in your browser.
-- Close the black ChurchStream window to stop everything.
+- Double-click ChurchStream.exe.
+- To stop everything, close the ChurchStream window. It asks first if you are live,
+  recording or projecting.
 
 User manual
 -----------

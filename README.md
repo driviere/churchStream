@@ -114,9 +114,9 @@ ChurchStream runs your church's projector and live stream from one simple contro
 | --- | --- | --- |
 | Computer | A Windows 10 or 11 laptop or PC | macOS 13 or later; Apple chip (M1–M4) or Intel |
 | Download | `ChurchStream-win-x64.zip` | `ChurchStream-mac-arm64.zip` (Apple chip) or `ChurchStream-mac-x64.zip` (Intel) |
-| Start it | Unzip and double-click **ChurchStream.exe** | Unzip and double-click **Start ChurchStream.command** |
+| Start it | Unzip and double-click **ChurchStream.exe** | Unzip and double-click **ChurchStream.app** |
 | First time | SmartScreen: **More info → Run anyway** | System Settings → Privacy & Security → **Open Anyway** |
-| Projector | Microsoft Edge (already installed) | Google Chrome recommended; Safari works too |
+| Projector | Built in: opens on the second screen | Built in: opens on the second screen |
 
 You also need:
 - **A camera:** a USB webcam, an HDMI capture card, an IP camera, or on a Mac the built-in camera or an iPhone.
@@ -134,12 +134,14 @@ Downloads are on the [Releases page](../../releases).
    - The first time, Windows SmartScreen may say *“Windows protected your PC”*. Click **More info → Run anyway**. The app isn't code-signed.
    - Used the zip before? The installer can bring that folder's settings along.
 3. Start **ChurchStream**. If Windows Firewall asks, allow **Private networks** so a tablet can connect.
-4. Your browser opens the **setup wizard**:
+4. ChurchStream opens in its own window, with the **setup wizard**:
    1. Church name
    2. Camera and microphone, with a live preview and sound meter
    3. Projector screen
    4. YouTube and Facebook stream keys
    5. Songs and hymns
+
+**Closing:** close the ChurchStream window to stop everything. If you are live, recording or projecting, it asks first.
 
 Settings, songs, Bibles and recordings live in `ChurchStream-data\` in your user folder, so reinstalling or uninstalling keeps them.
 
@@ -147,7 +149,7 @@ Settings, songs, Bibles and recordings live in `ChurchStream-data\` in your user
 
 ## Updates
 
-ChurchStream checks GitHub for a newer version by itself and shows it on the control panel and stream page. Nothing is downloaded until someone clicks **Update**, and never during a live stream. Only what changed is downloaded, usually a few MB: ChurchStream's own code comes as a small *app pack*, FFmpeg only when it changed, and the full download only when the program itself (the Node runtime) changes. Every file is checked against the SHA-256 in the release's `update.json`; an update that fails to start is given up and the previous version runs. It can be switched off in **Settings → Advanced**.
+ChurchStream checks GitHub for a newer version by itself and shows it on the control panel and stream page. Nothing is downloaded until someone clicks **Update**, and never during a live stream. Only what changed is downloaded, usually a few MB: ChurchStream's own code comes as a small *app pack*, FFmpeg only when it changed, and the full download only when the program itself (the desktop app) changes. Every file is checked against the SHA-256 in the release's `update.json`; an update that fails to start is given up and the previous version runs. It can be switched off in **Settings → Advanced**.
 
 ## Install (Mac)
 
@@ -159,17 +161,15 @@ ChurchStream also runs on Mac laptops and desktops (macOS 13 Ventura or later).
 
    Not sure which you have? Apple menu → **About This Mac**: *Chip: Apple M…* means arm64; *Processor: Intel* means x64.
 2. Unzip it and drag **ChurchStream.app** into **Applications** (or keep the folder in **Documents**).
-3. Double-click **ChurchStream.app**. It runs in the Dock, with no Terminal window. Click its Dock icon to open the control panel again; **Quit** stops everything.
+3. Double-click **ChurchStream.app**. It opens in its own window.
    - The first time, macOS may say the app *can't be opened* or *Apple could not verify it*, because it isn't from the App Store. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. Or Control-click the app in Finder, choose **Open**, then **Open** again.
    - When macOS asks whether ChurchStream may use the camera and microphone, click **OK**. When it asks about incoming network connections or the local network, click **Allow**, so phones, tablets and network cameras can connect.
    - Settings, songs, services and recordings are kept in **ChurchStream-data** in your home folder, so a newer ChurchStream.app keeps them. Data from an older version is copied there the first time.
-   - *Start ChurchStream.command* is included as another way to start it in Terminal.
-4. Set it up in your browser, the same as on Windows.
+4. Set it up, the same as on Windows.
 
 On a Mac:
 - **Cameras:** the built-in camera, USB webcams, HDMI capture devices and an iPhone (Continuity Camera) all work.
 - **Encoding:** the stream is encoded with Apple's hardware encoder (VideoToolbox).
-- **Projector:** install the free **Google Chrome** to get an automatic full-screen projector window. Without it, the projector page opens in Safari: drag it to the projector and press **Control-Command-F**.
 - **Sleep:** ChurchStream keeps the Mac awake while it's running. Plug the laptop in.
 
 ## A service with ChurchStream
@@ -332,8 +332,8 @@ Node server (no deps) ── SSE ──► control panel (Preact + htm, 13 KB) �
   - `shared.css` defines the projected slide once, in container units, so thumbnails look exactly like the projector.
 - `scripts/build-exe.js`:
   1. bundles the server and the start-up loader with esbuild
-  2. makes the app pack (`dist/ChurchStream-app-<version>.zip`) and embeds it, with `public/` and `defaults/`, as Node SEA assets
-  3. injects the result into the official `node.exe` (or Node for Mac) with postject
+  2. makes the app pack (`dist/ChurchStream-app-<version>.zip`), with `public/` and `defaults/`
+  3. puts it, with the desktop part (`desktop/`), into the official Electron named in `desktop/electron.json` (checked against its SHA-256)
   4. adds FFmpeg (BtbN's GPL build on Windows; ChurchStream's own build on Mac, `scripts/build-ffmpeg-mac.sh`), also as `dist/ffmpeg-<target>.zip`, and zips the release
 - `scripts/installer/churchstream.iss`: the Windows installer (Inno Setup; per-user, no admin; data in the home folder via `ChurchStream.ini`).
 - `.github/workflows/windows-build.yml`: tests on Linux, Windows and Mac. It builds the exe, the installer and the Mac apps, smoke-tests them (including a real recording through the bundled FFmpeg, installing and uninstalling, and an update end to end), and publishes a GitHub Release with `update.json` for `v*` tags.

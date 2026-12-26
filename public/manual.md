@@ -36,7 +36,7 @@ Your settings, songs, services and recordings are kept in the **ChurchStream-dat
 
 If Windows asks whether to allow ChurchStream on networks, click **Allow**. Phones and tablets need this to connect.
 
-A small black window opens and keeps ChurchStream running. **Leave it open** during the service; closing it stops everything. Your web browser opens the control panel by itself.
+ChurchStream opens in its own window. To stop everything, close that window with the **X**. If you are live, recording or the projector is on, it asks first, so a stray click can't end the service.
 
 ### Installing on a Mac
 1. Download **ChurchStream-mac-arm64.zip** (Macs with Apple chips, M1 and later) or **ChurchStream-mac-x64.zip** (older Intel Macs). Not sure? Apple menu → **About This Mac** shows *Chip: Apple M…* or *Processor: Intel*.
@@ -44,15 +44,14 @@ A small black window opens and keeps ChurchStream running. **Leave it open** dur
 3. Double-click **ChurchStream.app**.
    - If macOS says it *can't be opened* or *Apple could not verify* it, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or Control-click the app, choose **Open**, then **Open** again. This is only needed the first time.
    - Allow ChurchStream to use the **camera and microphone** when asked, and to **accept incoming network connections** and find devices on your **local network** (for phones, tablets and network cameras).
-4. Your browser opens the setup page. ChurchStream shows in the **Dock** while it runs; there's no Terminal window.
-   - Closed the browser tab? Click ChurchStream in the Dock to open the control panel again.
-   - To stop everything, choose **ChurchStream → Quit** in the menu bar, or Control-click its Dock icon and choose **Quit**.
+4. ChurchStream opens in its own window, with the setup guide.
+   - To stop everything, close the window or choose **ChurchStream → Quit**. It asks first if you are live, recording or projecting.
 
 On a Mac, your settings, songs, services and recordings are in the **ChurchStream-data** folder in your home folder (in Finder: **Go → Home**). Installing a newer ChurchStream.app keeps them. If you used an older version, whose data sat in the ChurchStream folder, it's copied there the first time you open the app. *Start ChurchStream.command* is still included as another way to start it in a Terminal window.
 
 On a Mac:
 - **Cameras:** the built-in camera, USB webcams, HDMI capture devices and an iPhone (Continuity Camera) all work.
-- **Projector:** install the free **Google Chrome** to get a full-screen projector window on the right screen automatically. Without Chrome, the projector page opens in Safari: drag it to the projector screen and press **Control-Command-F**.
+- **Projector:** ChurchStream opens its own full-screen window on the second screen.
 - **Sleep:** ChurchStream keeps the Mac awake while it's running. Plug the laptop in.
 
 ### First-time setup
@@ -455,7 +454,7 @@ Paste a YouTube link in **+ Add → Video, music or YouTube** and click **Find**
 |---|---|
 | **"Windows protected your PC"** | Click **More info → Run anyway**. It appears because the app isn't code-signed. |
 | **Mac: "can't be opened" / "Apple could not verify"** | System Settings → Privacy & Security → **Open Anyway** (or Control-click → Open). |
-| **Mac: no camera or microphone in the list** | System Settings → Privacy & Security → **Camera** and **Microphone**: turn on **ChurchStream** (or **Terminal**, if you start it with *Start ChurchStream.command*), then restart ChurchStream. |
+| **Mac: no camera or microphone in the list** | System Settings → Privacy & Security → **Camera** and **Microphone**: turn on **ChurchStream**, then restart ChurchStream. |
 | **Camera not found or busy** | Close other apps that use the camera (Zoom, Teams, the Camera app), check the cable, then pick the camera again in Settings → Camera & sound. |
 | **No sound on the stream** | Check the microphone or sound desk is on and selected in Settings → Camera & sound, and that the meter moves when someone speaks. |
 | **Sound comes before the picture** | Move **Lip-sync** to the right (Settings → Camera & sound). |

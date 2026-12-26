@@ -32,7 +32,7 @@ jobs:
           node-version: '22.x'
           cache: npm
       - name: Install FFmpeg (for the FFmpeg command test)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb
       - run: npm ci
       - run: npm test
       # Updates, end to end with a Linux build of the program: found by themselves, downloaded,
@@ -41,7 +41,7 @@ jobs:
         run: |
           node scripts/build-exe.js --target linux-x64
           node scripts/build-exe.js --pack-only --version 9.9.9
-          node scripts/test-update.js dist/ChurchStream/ChurchStream dist/ChurchStream-app-9.9.9.zip
+          xvfb-run -a node scripts/test-update.js dist/ChurchStream/ChurchStream dist/ChurchStream-app-9.9.9.zip
           rm -f dist/ChurchStream-app-9.9.9.zip dist/update.json
       # The app pack: what the updater downloads (ChurchStream's own code, ~3 MB, all platforms).
       - name: App pack
@@ -230,6 +230,18 @@ jobs:
             if (-not (Test-Path "$env:USERPROFILE\ChurchStream-data\config.json")) { throw "The data did not go to the home folder" }
           } finally { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue; Get-Process ffmpeg -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue }
           Start-Sleep -Seconds 2
+          # With its window, like a double-click; then close it with the X.
+          Remove-Item Env:CHURCHSTREAM_NO_BROWSER
+          $app = Start-Process -FilePath "$dir\ChurchStream.exe" -ArgumentList '--port','8130' -PassThru -WorkingDirectory $dir
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 1; $app.Refresh(); if ($app.MainWindowHandle -ne 0) { break } }
+          if ($app.MainWindowHandle -eq 0) { throw "ChurchStream opened no window" }
+          Write-Host "Window: $($app.MainWindowTitle)"
+          Start-Sleep -Seconds 3
+          $app.CloseMainWindow() | Out-Null
+          if (-not $app.WaitForExit(20000)) { throw "Closing the window did not stop ChurchStream" }
+          Start-Sleep -Seconds 2
+          if (Get-Process ChurchStream, ffmpeg -ErrorAction SilentlyContinue) { throw "Processes were left running after closing" }
+          Write-Host "Closing the window stopped everything"
           $u = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
           Start-Sleep -Seconds 3
           if (Test-Path "$dir\ChurchStream.exe") { throw "Uninstalling left ChurchStream.exe behind" }
@@ -348,7 +360,7 @@ jobs:
           ditto -x -k dist/ChurchStream-mac-arm64.zip "$T"
           cd "$T/ChurchStream"
           ls -l . ChurchStream.app/Contents/Resources ChurchStream.app/Contents/Resources/ffmpeg
-          test -x ChurchStream.app/Contents/Resources/ChurchStream && test -x ChurchStream.app/Contents/Resources/ffmpeg/ffmpeg && test -x "./Start ChurchStream.command"
+          test -x ChurchStream.app/Contents/MacOS/ChurchStream && test -x ChurchStream.app/Contents/Resources/ffmpeg/ffmpeg
           codesign --verify --deep ChurchStream.app && echo "ChurchStream.app is signed"
           for k in NSCameraUsageDescription NSMicrophoneUsageDescription NSLocalNetworkUsageDescription; do plutil -extract "$k" raw ChurchStream.app/Contents/Info.plist >/dev/null || { echo "::error::Info.plist lacks $k"; exit 1; }; done
           echo "Info.plist: $(plutil -extract CFBundleIdentifier raw ChurchStream.app/Contents/Info.plist) $(plutil -extract CFBundleShortVersionString raw ChurchStream.app/Contents/Info.plist)"
@@ -357,7 +369,7 @@ jobs:
           ./ffmpeg/ffmpeg -hide_banner -encoders 2>/dev/null | grep -E " libx264 | h264_videotoolbox " || { echo "::error::FFmpeg lacks an H.264 encoder"; exit 1; }
           ./ffmpeg/ffmpeg -hide_banner -devices 2>/dev/null | grep -q avfoundation || { echo "::error::FFmpeg lacks AVFoundation (camera) support"; exit 1; }
           export CHURCHSTREAM_DATA="$T/data"
-          CHURCHSTREAM_NO_BROWSER=1 ./ChurchStream --port 8126 > "$T/log.txt" 2>&1 &
+          CHURCHSTREAM_NO_BROWSER=1 ../MacOS/ChurchStream --port 8126 > "$T/log.txt" 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true; pkill -f "Resources/ffmpeg/ffmpeg" || true; echo "--- server output ---"; tail -30 "$T/log.txt"' EXIT
           for i in $(seq 1 30); do curl -sf localhost:8126/control >/dev/null && break; sleep 1; done
@@ -415,15 +427,15 @@ jobs:
           # Data from an older ChurchStream next to the app is copied to ~/ChurchStream-data.
           rm -rf "$HOME/ChurchStream-data"; mkdir -p "$T/ChurchStream/ChurchStream-data"; echo '{"setupComplete":true,"churchName":"Smoke Test Church"}' > "$T/ChurchStream/ChurchStream-data/config.json"
           open "$T/ChurchStream/ChurchStream.app"
-          trap 'echo "--- app steps ---"; cat "$HOME/ChurchStream-data/run/app.log" 2>/dev/null || echo "(none)"; echo "--- ChurchStream output ---"; tail -30 "$HOME/ChurchStream-data/run/churchstream.log" 2>/dev/null || echo "(none)"; ls -la "$HOME/ChurchStream-data" "$HOME/ChurchStream-data/run" 2>/dev/null || true; pgrep -fl applet || true; pkill -f "Resources/ChurchStream" || true' EXIT
+          trap 'echo "--- ChurchStream output ---"; tail -30 "$HOME/ChurchStream-data/run/churchstream.log" 2>/dev/null || echo "(none)"; ls -la "$HOME/ChurchStream-data" "$HOME/ChurchStream-data/run" 2>/dev/null || true; pkill -f "ChurchStream.app/Contents" || true' EXIT
           for i in $(seq 1 40); do [ -s "$HOME/ChurchStream-data/run/url.txt" ] && break; sleep 1; done
           URL=$(cat "$HOME/ChurchStream-data/run/url.txt"); echo "App started: $URL"
           curl -sf "$URL" > /dev/null && echo "Control panel answers"
           curl -sf "${URL%/control}/api/state" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const s=JSON.parse(d);console.log("Church:",s.config.churchName,"| FFmpeg:",s.ffmpeg.ok);if(s.config.churchName!=="Smoke Test Church"||!s.ffmpeg.ok)process.exit(1)})'
-          pgrep -f "Resources/ChurchStream" > /dev/null && echo "Server runs inside the app"
+          pgrep -f "ChurchStream.app/Contents" > /dev/null && echo "The app is running"
           osascript -e 'tell application "ChurchStream" to quit'
-          for i in $(seq 1 20); do pgrep -f "Resources/ChurchStream" > /dev/null || break; sleep 1; done
-          if pgrep -f "Resources/ChurchStream" > /dev/null; then echo "::error::ChurchStream kept running after Quit"; exit 1; fi
+          for i in $(seq 1 20); do pgrep -f "ChurchStream.app/Contents" > /dev/null || break; sleep 1; done
+          if pgrep -f "ChurchStream.app/Contents" > /dev/null; then echo "::error::ChurchStream kept running after Quit"; exit 1; fi
           echo "Quit stops ChurchStream"
 
       - name: Updates in the Mac app (found by themselves, downloaded, restarted through the app)
@@ -433,7 +445,7 @@ jobs:
           T="$RUNNER_TEMP/mac-update"; rm -rf "$T"; mkdir -p "$T"
           ditto -x -k dist/ChurchStream-mac-arm64.zip "$T"
           node scripts/build-exe.js --pack-only --version 9.9.9
-          trap 'echo "--- app steps ---"; cat "$HOME/ChurchStream-data/run/app.log" 2>/dev/null || true; tail -20 "$HOME/ChurchStream-data/run/churchstream.log" 2>/dev/null || true; pkill -f "Resources/ChurchStream" || true' EXIT
+          trap 'tail -20 "$HOME/ChurchStream-data/run/churchstream.log" 2>/dev/null || true; pkill -f "ChurchStream.app/Contents" || true' EXIT
           node scripts/test-update.js "$T/ChurchStream/ChurchStream.app" dist/ChurchStream-app-9.9.9.zip
           rm -f dist/ChurchStream-app-*.zip dist/update.json
 
@@ -449,9 +461,9 @@ jobs:
           T="$RUNNER_TEMP/mac-x64"; rm -rf "$T"; mkdir -p "$T"
           ditto -x -k dist/ChurchStream-mac-x64.zip "$T"
           cd "$T/ChurchStream/ChurchStream.app/Contents/Resources"
-          file ./ChurchStream ./ffmpeg/ffmpeg
+          file ../MacOS/ChurchStream ./ffmpeg/ffmpeg
           arch -x86_64 ./ffmpeg/ffmpeg -hide_banner -version | head -1
-          CHURCHSTREAM_DATA="$T/data" CHURCHSTREAM_NO_BROWSER=1 arch -x86_64 ./ChurchStream --port 8127 > "$T/log.txt" 2>&1 &
+          CHURCHSTREAM_DATA="$T/data" CHURCHSTREAM_NO_BROWSER=1 arch -x86_64 ../MacOS/ChurchStream --port 8127 > "$T/log.txt" 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true; tail -20 "$T/log.txt"' EXIT
           for i in $(seq 1 40); do curl -sf localhost:8127/control >/dev/null && break; sleep 1; done

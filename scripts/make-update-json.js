@@ -41,6 +41,7 @@ const update = {
   format: 'churchstream-update',
   version: pack.version,
   minRuntime: pack.minRuntime,
+  minShell: pack.minShell || 0,
   notesUrl,
   fullUrl: notesUrl,
   pack: describe(packFile),

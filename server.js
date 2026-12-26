@@ -3,10 +3,10 @@
 // ChurchStream — streaming + projection for small churches.
 // One small Node process (no dependencies) + one FFmpeg process.
 const http = require('http');
+const crypto = require('crypto');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
 
 // Keep the console window calm for volunteers: hide Node's "experimental feature" notices.
 const emitWarning = process.emitWarning;
@@ -28,6 +28,7 @@ const { App } = require('./lib/app');
 const { loadCertificate } = require('./lib/cert');
 const { bootOk } = require('./lib/packs');
 const lan = require('./lib/lan');
+const desktop = require('./lib/desktop');
 const firewall = require('./lib/firewall');
 
 const MIME = {
@@ -68,7 +69,19 @@ async function json(req) {
   return b.length ? JSON.parse(b.toString('utf8')) : {};
 }
 
+// The desktop app's own windows don't need the password. The app sends a secret made at each
+// start with their requests; it is only accepted from this computer.
+const appSecret = process.env.CHURCHSTREAM_APP_SECRET || '';
+delete process.env.CHURCHSTREAM_APP_SECRET; // not for FFmpeg and other programs started from here
+
+function fromAppWindow(req) {
+  const given = String(req.headers['x-churchstream-app'] || '');
+  return !!appSecret && given.length === appSecret.length && lan.isThisComputer(req.socket.remoteAddress)
+    && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(appSecret));
+}
+
 function authorized(req) {
+  if (fromAppWindow(req)) return true;
   const pw = app.cfg.controlPassword;
   if (!pw) return true;
   const h = req.headers.authorization || '';
@@ -120,7 +133,7 @@ function serveAsset(res, key) {
 const deckVideos = new Map();
 
 // The installed program on Windows can open the firewall for phones (lib/firewall.js).
-const canAllowPhones = process.platform === 'win32' && paths.isSea;
+const canAllowPhones = process.platform === 'win32' && paths.packaged;
 let allowing = null;
 
 const routes = {
@@ -362,11 +375,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-function openBrowser(url) {
-  const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-  try { spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref(); } catch { /* no browser */ }
-}
-
 function listen(port, attempts = 10) {
   server.once('error', (err) => {
     if (err.code === 'EADDRINUSE' && attempts > 0) return listen(port + 1, attempts - 1);
@@ -385,51 +393,30 @@ function listen(port, attempts = 10) {
     startHttps(app.cfg.httpsPort || 8443);
     console.log(app.ffmpeg ? `  FFmpeg:          ${app.ffmpeg.version}` : '  FFmpeg:          NOT FOUND - streaming is disabled until it is installed.');
     console.log('');
-    console.log(paths.isSea ? '  Close this window to stop ChurchStream.' : '  Press Ctrl+C to stop.');
+    console.log(paths.packaged ? '  Close the ChurchStream window to stop.' : '  Press Ctrl+C to stop.');
     console.log('');
     // Where to find the control panel (the Mac app opens it when its Dock icon is clicked).
     try { fs.writeFileSync(path.join(paths.runDir, 'url.txt'), `${local}/control`); fs.writeFileSync(path.join(paths.runDir, 'server.pid'), String(process.pid)); } catch { /* not needed */ }
     bootOk(paths.runDir); // this start worked (an updated app pack is kept: lib/packs.js)
     if (app.updater.state.failed) console.log(`  The update to ${app.updater.state.failed} could not start, so this computer stays on ${app.snapshot().version}.`);
-    let restarted = false;
-    try { restarted = fs.existsSync(path.join(paths.runDir, 'restarted')); fs.rmSync(path.join(paths.runDir, 'restarted'), { force: true }); } catch { /* fine */ }
-    if (paths.isSea && !process.env.CHURCHSTREAM_NO_BROWSER && !restarted) openBrowser(`${local}${app.cfg.setupComplete ? '/control' : '/setup'}`);
+    desktop.send({ type: 'ready', port: p }); // the app opens (or keeps) its window
     if (app.cfg.setupComplete && app.cfg.projector.autoLaunch) {
-      app.openProjector(`http://127.0.0.1:${p}/display`).catch(() => { /* manual */ });
+      app.openProjector(`http://127.0.0.1:${p}/display`, { auto: true }).catch(() => { /* manual */ });
     }
   });
 }
 
-// Restart ChurchStream (to use a downloaded update). The port is freed first so the new copy
-// takes the same address and open pages reconnect by themselves.
+// Restart ChurchStream (to use a downloaded update). The app starts the server again on the
+// same port; its windows stay, and the pages reconnect by themselves.
 function restart() {
   if (app.streamer.status.mode === 'live') throw new Error('Restart after the service: the stream or recording is running.');
-  if (!paths.isSea) throw new Error('Restart ChurchStream by hand (it is not the installed program).');
+  if (!desktop.active) throw new Error('Restart ChurchStream by hand (it is not the installed program).');
   const port = server.address().port;
-  const macApp = /\.app\/Contents\/Resources$/.test(paths.appRoot);
   setTimeout(() => {
     stopping = true;
     server.close();
     app.shutdown();
-    setTimeout(() => {
-      // The new copy doesn't open another browser tab: the open pages reconnect by themselves.
-      try { fs.writeFileSync(path.join(paths.runDir, 'restarted'), String(Date.now())); } catch { /* a new tab then */ }
-      if (macApp) {
-        // The Mac app (scripts/mac-app/launcher.applescript) sees this and starts ChurchStream again.
-        try { fs.writeFileSync(path.join(paths.runDir, 'restart'), String(Date.now())); } catch { /* the app then says it stopped */ }
-      } else {
-        const env = { ...process.env };
-        delete env.CHURCHSTREAM_PACK;
-        delete env.CHURCHSTREAM_UPDATE_FAILED;
-        if (process.platform === 'win32') {
-          // In a new window, like double-clicking ChurchStream.exe.
-          spawn('cmd', ['/c', 'start', '"ChurchStream"', `"${process.execPath}"`, '--port', String(port)], { detached: true, stdio: 'ignore', env, windowsVerbatimArguments: true }).unref();
-        } else {
-          spawn(process.execPath, ['--port', String(port)], { detached: true, stdio: 'ignore', env }).unref();
-        }
-      }
-      process.exit(0);
-    }, 1700);
+    setTimeout(() => { desktop.send({ type: 'restart', port }); setTimeout(() => process.exit(0), 100); }, 1700);
   }, 300); // let this answer reach the browser first
   return { ok: true, restarting: true };
 }
@@ -442,6 +429,18 @@ function shutdown() {
   const done = setTimeout(() => process.exit(0), 5000);
   Promise.resolve(app.shutdown()).catch(() => {}).then(() => { clearTimeout(done); process.exit(0); });
 }
+// The app: its window is closing, it asks what is live, or the screens changed.
+desktop.on('shutdown', shutdown);
+desktop.on('query-live', ({ id }) => {
+  const st = app.streamer.status;
+  const live = st.mode === 'live';
+  desktop.send({ type: 'live', id, streaming: live ? Object.values(st.destinations || {}).map((d) => d.label) : [], recording: live && !!st.recording });
+});
+desktop.on('displays-changed', () => {
+  // A projector was plugged in or out: put the window where it now belongs.
+  if (app.projector.url) app.openProjector(app.projector.url, { auto: true }).catch(() => {});
+});
+
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) { try { process.on(sig, shutdown); } catch { /* unsupported */ } }
 // On a Mac, keep the laptop and its screens awake while ChurchStream is open (built-in
 // caffeinate; it ends by itself when ChurchStream does).
