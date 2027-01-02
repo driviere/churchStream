@@ -99,6 +99,7 @@ test('SDA Hymnal rows become songs with refrains after each verse', () => {
 test('SDA Hymnal: verses that arrive without their first letters are completed', () => {
   const s = sdahRowToSong({ number: 340, title: 'Jesus Saves', verse1: 'We have heard', verse2: 'ft it on the rolling tide,', verse3: 'ng above', verse4: 've the winds' });
   assert.deepStrictEqual(s.sections.map((x) => x.text), ['We have heard', 'Waft it on the rolling tide,', 'Sing above', 'Give the winds']);
+  assert.strictEqual(sdahRowToSong({ number: 438, title: 'T', verse1: 'In a few more days.</div>' }).sections[0].text, 'In a few more days.');
   // Text that is already whole is left alone.
   assert.strictEqual(sdahRowToSong({ number: 638, title: 'T', verse1: 'The wise may bring' }).sections[0].text, 'The wise may bring');
 });
