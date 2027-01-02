@@ -66,7 +66,7 @@ test('song text format round-trips', () => {
   assert.equal(p.title, 'First slide');
   // very long sections are split
   const long = parseSong('[V]\n' + Array.from({ length: 12 }, (_, i) => 'line ' + i).join('\n'));
-  assert.equal(toSlides(long).length, 2);
+  assert.equal(toSlides(long).length, 3); // the title slide, then the split section
 });
 
 test('song library search: titles, lyrics and hymn numbers', () => {
@@ -464,10 +464,10 @@ test('pasted reading: verse numbers, one verse per line, mistakes', () => {
   assert.equal(pastedSlides(a.title, a.translation, a.pasted, { versesPerSlide: 0 })[0].ref, 'John 3:16–18 NRSV');
 });
 
-test('a numbered hymn opens with a title slide; other songs do not', () => {
+test('a song opens with a title slide; a hymn also shows its book and number', () => {
   const sections = [{ label: 'Verse 1', text: 'A' }, { label: 'Verse 2', text: 'B' }];
   const hymn = toSlides({ title: 'Wake the Song', hymnal: 'SDAH', number: 34, sections });
   assert.deepStrictEqual(hymn[0], { label: 'Title', text: 'Wake the Song\n\nSeventh-day Adventist Hymnal · 34' });
   assert.deepStrictEqual(pickVerses(hymn, [2]).map((s) => s.label), ['Title', 'Verse 2']);
-  assert.deepStrictEqual(toSlides({ title: 'Chorus', sections }).map((s) => s.label), ['Verse 1', 'Verse 2']);
+  assert.deepStrictEqual(toSlides({ title: 'Chorus', sections })[0], { label: 'Title', text: 'Chorus' });
 });
